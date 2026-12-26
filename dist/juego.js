@@ -343,7 +343,9 @@ const piso=infraestructura(T,scene,p,soloVista,mats)
 const remota=opciones.get('lugar')
 const inicialInferior=remota==='paso94'||remota==='glorieta'
 // Lo que hay que tener listo para entrar, en metros. Lo de más allá se pide al quitar la pantalla de carga.
-const cercaInicial=telefono?265:530
+let cercaInicial=telefono?265:530
+// Baja entra con menos ciudad lista, como el celular: menos trabajo seguido antes de poder jugar.
+if(baja)cercaInicial=265
 ciudad.alcanceInicial=cercaInicial
 const preparandoCiudad=Promise.all([ciudad.centrar(p.x,p.z),piso.preparar(p.x,p.z)])
 const fachadas=iniciar({hayCelda:(i,j)=>i===-1&&j===-2,montar:montarThree(T,scene,mats.env,altura,mats.sonda,mats.ash),alCambiar:()=>{renderer.shadowMap.needsUpdate=true}})

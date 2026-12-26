@@ -17,6 +17,19 @@ export function guardarAjuste(nombre,valor,almacen){
  if(valor==='auto')almacen.removeItem('bogota.resolucion')
  else almacen.setItem('bogota.resolucion',valor==='alta'?'maxima':valor==='baja'?'auto':'reconstruida')
 }
+// Poca memoria, pocos núcleos o gráfica integrada antigua: se propone Baja sin que el jugador tenga que saberlo.
+export function equipoModesto({memoria,nucleos,grafica=''}){
+ return memoria<=4||nucleos<=4||/swiftshader|llvmpipe|basic render|intel.*(u?hd graphics|gma)/i.test(grafica)
+}
+function medirEquipo(doc){
+ let grafica=''
+ try{
+  const gl=doc.createElement('canvas').getContext('webgl2'),info=gl.getExtension('WEBGL_debug_renderer_info')
+  if(info)grafica=String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+  gl.getExtension('WEBGL_lose_context')?.loseContext()
+ }catch{}
+ return equipoModesto({memoria:navigator.deviceMemory,nucleos:navigator.hardwareConcurrency,grafica})
+}
 export function panelInicio(doc=document){
  const panel=doc.querySelector('#inicio'),carga=doc.querySelector('#loading')
  const q=new URLSearchParams(location.search)
@@ -31,6 +44,9 @@ export function panelInicio(doc=document){
   const radios=[...panel.querySelectorAll('input[name=inicio-'+nombre+']')],nota=radios[0].closest('fieldset').querySelector('small')
   // En el celular sólo cambian algo Automática y Alta.
   const hay=radios.filter(r=>{const sirve=!(movil&&['baja','fluida','equilibrada'].includes(r.value));if(!sirve)r.parentNode.remove();return sirve})
+  // Quien no ha escogido calidad en un equipo modesto empieza en Baja.
+  const propuesta=nombre==='calidad'&&!valor&&!movil&&medirEquipo(doc)
+  if(propuesta){valor='baja';try{guardarAjuste(nombre,valor,localStorage)}catch{}}
   if(!hay.some(r=>r.value===valor))valor='auto'
   for(const r of hay){
    r.checked=r.value===valor
@@ -39,7 +55,7 @@ export function panelInicio(doc=document){
     try{guardarAjuste(nombre,r.value,localStorage)}catch{}
    }
   }
-  nota.textContent=tr(NOTAS[nombre][valor])
+  nota.textContent=tr(propuesta?'Tu equipo parece modesto: te dejamos en Baja para que no se trabe.':NOTAS[nombre][valor])
  }
  const musica=panel.querySelector('input[type=url]'),aviso=musica.closest('fieldset').querySelector('small')
  let antes=''

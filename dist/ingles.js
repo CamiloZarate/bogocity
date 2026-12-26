@@ -43,6 +43,8 @@ export default {
  "Automática":"Automatic",
  "Fluida":"Smooth",
 "Baja":"Low",
+"Minimizar":"Minimize",
+"Tu equipo parece modesto: te dejamos en Baja para que no se trabe.":"Your computer looks modest: we set Low so it does not freeze.",
 "Música para el carro (opcional)":"Music for the car (optional)",
 "¿Quieres poner tu música?":"Want to play your music?",
 "Ahora no":"Not now",

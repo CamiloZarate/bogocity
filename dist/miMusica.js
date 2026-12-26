@@ -15,7 +15,7 @@ export function leerEnlace(texto){
   if(partes[0]?.startsWith('intl-'))partes.shift()
   const [tipo,id]=partes
   if(!['track','album','playlist','artist','episode','show'].includes(tipo)||!ID.test(id||''))return null
-  return {alto:152,src:'https://open.spotify.com/embed/'+tipo+'/'+id}
+  return {alto:80,src:'https://open.spotify.com/embed/'+tipo+'/'+id}
  }
  let video=null
  if(sitio==='youtu.be')video=partes[0]
@@ -35,7 +35,7 @@ export function miMusica({enCarro,soltar},doc=document){
  const leer=c=>{try{return localStorage.getItem(c)}catch{return null}}
  const guardar=(c,v)=>{try{localStorage.setItem(c,v)}catch{}}
  let elegido=leerEnlace(leer(CLAVE)||''),encendida=leer(CLAVE+'.apagada')!=='1',invitado=leer(CLAVE+'.invitado')==='1'
- let caja=null,invitacion=null
+ let caja=null,invitacion=null,minimizado=false
  const desmontar=()=>{caja?.remove();caja=null}
  const cerrarInvitacion=()=>{invitacion?.remove();invitacion=null}
  function apagar(){encendida=false;guardar(CLAVE+'.apagada','1');desmontar();quitar.hidden=true}
@@ -46,7 +46,16 @@ export function miMusica({enCarro,soltar},doc=document){
   marco.title=tr('Mi música');marco.height=elegido.alto;marco.allow='autoplay; encrypted-media'
   // Sin origen, YouTube se niega a reproducir.
   marco.referrerPolicy='strict-origin-when-cross-origin';marco.src=elegido.src
-  caja.append(x,marco);doc.body.append(caja)
+  const botones=doc.createElement('div')
+  // Spotify se puede minimizar y sigue sonando. YouTube exige el video a la vista: sólo se quita.
+  if(elegido.src.includes('spotify')){
+   caja.className='spotify'
+   const menos=doc.createElement('button');menos.setAttribute('aria-label',tr('Minimizar'))
+   const pintar=()=>{caja.classList.toggle('mini',minimizado);menos.textContent=minimizado?'♪':'–'}
+   menos.onclick=()=>{minimizado=!minimizado;pintar()};pintar()
+   botones.append(menos)
+  }
+  botones.append(x);caja.append(botones,marco);doc.body.append(caja)
  }
  // Devuelve si el enlace sirvió. Con el jugador a pie queda guardado para cuando se suba.
  function escoger(texto){

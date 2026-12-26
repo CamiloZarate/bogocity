@@ -1,0 +1,47 @@
+// El panel de ajustes antes de empezar. Sale antes de pedir juego.js y sólo escribe las preferencias
+// que el juego ya lee al cargar: así lo escogido vale desde la primera cuadra, sin recargar.
+import {tr} from './idioma.js'
+// Una recarga del propio juego (idioma, calidad, gráficos perdidos) no vuelve a preguntar.
+const SIN_PANEL='bogota.sinPanel'
+const NOTAS={
+ calidad:{auto:'Se ajusta sola a tu equipo.',baja:'Para equipos modestos: se ve menos lejos y con menos detalle.',
+  fluida:'Más fluidez, con menos detalle en la imagen y los reflejos.',equilibrada:'Un punto medio entre fluidez e imagen.',alta:'La mejor imagen. Pide un equipo potente.'},
+ ahorro:{auto:'Sin corriente, limita a 30 cuadros por segundo.',si:'Siempre a 30 cuadros por segundo.',no:'Sin tope de cuadros por segundo.'}
+}
+export const omitirPanel=()=>{try{sessionStorage.setItem(SIN_PANEL,'1')}catch{}}
+export function guardarAjuste(nombre,valor,almacen){
+ almacen.setItem('bogota.'+nombre,valor)
+ if(nombre!=='calidad')return
+ // La resolución se guarda como desde la pausa (juego.js): escala.js la lee antes de crear el lienzo.
+ if(valor==='auto')almacen.removeItem('bogota.resolucion')
+ else almacen.setItem('bogota.resolucion',valor==='alta'?'maxima':valor==='baja'?'auto':'reconstruida')
+}
+export function panelInicio(doc=document){
+ const panel=doc.querySelector('#inicio'),carga=doc.querySelector('#loading')
+ const q=new URLSearchParams(location.search)
+ let saltar=false
+ try{saltar=sessionStorage.getItem(SIN_PANEL)==='1';sessionStorage.removeItem(SIN_PANEL)}catch{}
+ // Los enlaces de prueba o con calidad puesta, y los navegadores manejados por un guion, entran derecho.
+ if(saltar||q.has('calidad')||q.has('pruebas')||navigator.webdriver){panel.remove();return Promise.resolve()}
+ const movil=matchMedia('(pointer:coarse)').matches
+ for(const nombre of ['calidad','ahorro']){
+  let valor=null
+  try{valor=localStorage.getItem('bogota.'+nombre)||(nombre==='calidad'&&localStorage.getItem('bogota.resolucion')==='maxima'?'alta':null)}catch{}
+  const radios=[...panel.querySelectorAll('input[name=inicio-'+nombre+']')],nota=radios[0].closest('fieldset').querySelector('small')
+  // En el celular sólo cambian algo Automática y Alta.
+  const hay=radios.filter(r=>{const sirve=!(movil&&['baja','fluida','equilibrada'].includes(r.value));if(!sirve)r.parentNode.remove();return sirve})
+  if(!hay.some(r=>r.value===valor))valor='auto'
+  for(const r of hay){
+   r.checked=r.value===valor
+   r.onchange=()=>{
+    nota.textContent=tr(NOTAS[nombre][r.value])
+    try{guardarAjuste(nombre,r.value,localStorage)}catch{}
+   }
+  }
+  nota.textContent=tr(NOTAS[nombre][valor])
+ }
+ carga.classList.add('ajustando');panel.hidden=false
+ const jugar=panel.querySelector('#jugar')
+ jugar.focus()
+ return new Promise(listo=>{jugar.onclick=()=>{panel.remove();carga.classList.remove('ajustando');listo()}})
+}

@@ -3,6 +3,7 @@ import {uso,claseVehiculo} from './uso.js'
 import {sereno} from './luzDelDia.js'
 import {precisa} from './profundidad.js'
 import {tr,region} from './idioma.js'
+import {omitirPanel} from './panelInicio.js'
 import {offsetPuente} from './viaductos.js'
 import {paradasUrbanas} from './urbana.js'
 import {nombrePaso} from './desniveles.js'
@@ -713,6 +714,7 @@ selector('calidad',calidad,{auto:tr('Se ajusta sola a tu equipo.'),alta:tr('La m
  // Entrar o salir de Baja se aplica al volver a cargar, sin un ?calidad= que mande sobre lo elegido.
  if(v==='baja'!==baja){
   const url=new URL(location.href);url.searchParams.delete('calidad')
+  omitirPanel()
   if(url.href===location.href)location.reload();else location.replace(url)
   return
  }
@@ -829,6 +831,7 @@ $('#mapaMando').onclick=()=>{pause();$('#mini').click()}
 $('#salaMando').onclick=()=>{pause();if($('#enLinea').hidden)$('#abrirSala').click()}
 $('#chatMando').onclick=()=>{pause();$('#chat .abrir').click()}
 $('#cancelarMando').onclick=()=>{pause();$('#mision').click()}
+addEventListener('cambio-idioma',omitirPanel)
 for(const cuando of ['cambio-idioma','guardar-lugar'])addEventListener(cuando,()=>{
  // En la avioneta o dentro de una casa no hay punto de calle al cual volver.
  if(p.seat?.avion||hogar.adentro||viajando)return

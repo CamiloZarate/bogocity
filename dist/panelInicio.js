@@ -1,6 +1,7 @@
 // El panel de ajustes antes de empezar. Sale antes de pedir juego.js y sólo escribe las preferencias
 // que el juego ya lee al cargar: así lo escogido vale desde la primera cuadra, sin recargar.
 import {tr} from './idioma.js'
+import {leerEnlace,guardarMusica} from './miMusica.js'
 // Una recarga del propio juego (idioma, calidad, gráficos perdidos) no vuelve a preguntar.
 const SIN_PANEL='bogota.sinPanel'
 const NOTAS={
@@ -40,8 +41,23 @@ export function panelInicio(doc=document){
   }
   nota.textContent=tr(NOTAS[nombre][valor])
  }
+ const musica=panel.querySelector('input[type=url]'),aviso=musica.closest('fieldset').querySelector('small')
+ let antes=''
+ try{antes=localStorage.getItem('bogotown.musica')||''}catch{}
+ musica.value=antes
  carga.classList.add('ajustando');panel.hidden=false
  const jugar=panel.querySelector('#jugar')
  jugar.focus()
- return new Promise(listo=>{jugar.onclick=()=>{panel.remove();carga.classList.remove('ajustando');listo()}})
+ return new Promise(listo=>{
+  jugar.onclick=()=>{
+   const texto=musica.value.trim()
+   // Vacío o sin cambios no toca lo guardado; un enlace que no sirve se avisa antes de entrar.
+   if(texto&&texto!==antes){
+    if(!leerEnlace(texto)){aviso.textContent=tr('Ese enlace no es de YouTube ni de Spotify.');return}
+    guardarMusica(texto)
+   }
+   panel.remove();carga.classList.remove('ajustando');listo()
+  }
+  musica.onkeydown=e=>{if(e.key==='Enter')jugar.onclick()}
+ })
 }

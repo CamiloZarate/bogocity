@@ -4,6 +4,7 @@ import {sereno} from './luzDelDia.js'
 import {precisa} from './profundidad.js'
 import {tr,region} from './idioma.js'
 import {omitirPanel} from './panelInicio.js'
+import {miMusica} from './miMusica.js'
 import {offsetPuente} from './viaductos.js'
 import {paradasUrbanas} from './urbana.js'
 import {nombrePaso} from './desniveles.js'
@@ -832,6 +833,7 @@ $('#salaMando').onclick=()=>{pause();if($('#enLinea').hidden)$('#abrirSala').cli
 $('#chatMando').onclick=()=>{pause();$('#chat .abrir').click()}
 $('#cancelarMando').onclick=()=>{pause();$('#mision').click()}
 addEventListener('cambio-idioma',omitirPanel)
+miMusica({enCarro:()=>!!p.seat&&!p.seat.avion,soltar:stop})
 for(const cuando of ['cambio-idioma','guardar-lugar'])addEventListener(cuando,()=>{
  // En la avioneta o dentro de una casa no hay punto de calle al cual volver.
  if(p.seat?.avion||hogar.adentro||viajando)return

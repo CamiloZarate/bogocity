@@ -42,6 +42,8 @@ export default {
  "Calidad":"Quality",
  "Automática":"Automatic",
  "Fluida":"Smooth",
+"Baja":"Low",
+"Para equipos modestos: se ve menos lejos y con menos detalle. Recarga el juego.":"For modest computers: shorter view distance and less detail. Reloads the game.",
  "Equilibrada":"Balanced",
  "Alta":"High",
  "Se ajusta sola a tu equipo.":"Adjusts itself to your device.",

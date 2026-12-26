@@ -1,4 +1,4 @@
-import {radioCopas} from './nivelGrafico.js'
+import {radioCopas,baja} from './nivelGrafico.js'
 import {relojSolar,leerHora,prepararCielo} from './cielo.js'
 import {luzDelDia,iluminarReflejos,sereno} from './luzDelDia.js'
 import {solGradual} from './solGradual.js'
@@ -72,7 +72,7 @@ if(!telefono){
 }
 const gl=renderer.getContext(),di=gl.getExtension('WEBGL_debug_renderer_info')
 export const software=di&&/swiftshader|llvmpipe/i.test(gl.getParameter(di.UNMASKED_RENDERER_WEBGL))
-brillo.activo&&=!mobile&&!software
+brillo.activo&&=!mobile&&!software&&!baja
 if(brillo.activo)orientarCielo(T.ShaderChunk)
 // Lo opaco sale con alfa 1 y una hoja con menos. La gente y los vehículos salen
 // con 4: así los reconoce el suavizado (film.js). Nadie más lee ese canal.
@@ -82,7 +82,7 @@ T.ShaderChunk.opaque_fragment=T.ShaderChunk.opaque_fragment.replace('diffuseColo
 // Se decide al cargar, antes de compilar el primer material.
 let naceReducida=false
 {
- const k=mobile||software||!renderer.extensions.has('EXT_color_buffer_float')?1:reduccionInicial(innerWidth*innerHeight*devicePixelRatio**2)
+ const k=mobile||software||baja||!renderer.extensions.has('EXT_color_buffer_float')?1:reduccionInicial(innerWidth*innerHeight*devicePixelRatio**2)
  naceReducida=k<1
  if(k<1)T.ShaderChunk.map_fragment=T.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )','texture2D( map, vMapUv, '+Math.log2(k).toFixed(3)+' )')
 }
@@ -100,7 +100,7 @@ scene.add(hemi,sun,sun.target);sun.castShadow=true
 // Reserva exterior para que el límite de 52 m siga cubierto al caminar.
 // La densidad en texeles por metro se conserva en los tres perfiles.
 const sh=sun.shadow,radio=52*7/6
-sh.mapSize.setScalar(software?1200:mobile?1792:3584)
+sh.mapSize.setScalar(software?1200:mobile||baja?1792:3584)
 Object.assign(sh.camera,{left:-radio,right:radio,top:radio,bottom:-radio,near:2,far:238})
 sh.normalBias=.019;sh.bias=-.00006
 // Three cuenta juntas las texturas de vértice y de fragmento, pero las compara con
@@ -108,7 +108,7 @@ sh.normalBias=.019;sh.bias=-.00006
 renderer.capabilities.maxTextures=gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS)
 const montana=sombraCerros(T)
 const solMovil=sombras(T,renderer,camera,sun,mobile||software,mobile&&!software)
-const renderFilm=film(renderer,camera,mobile||software,sun,{hemi})
+const renderFilm=film(renderer,camera,mobile||software||baja,sun,{hemi})
 export const suavizado=renderFilm
 let cielo
 export let hour=0,horaLocal=-1
@@ -118,7 +118,7 @@ export let luz=null
 // ?escala3d=auto: en resolución nativa, bajar sólo la vista 3D (hasta 75 %)
 // cuando la GPU no alcanza el refresco de la pantalla. Por defecto, apagado.
 const escala=resolucion(software,mobile,resize,
- new URLSearchParams(globalThis.location?.search).get('escala3d')==='auto'?r=>renderFilm.escala3d(r):null)
+ new URLSearchParams(globalThis.location?.search).get('escala3d')==='auto'?r=>renderFilm.escala3d(r):null,baja)
 let angular=false,encuadre=0
 export function lenteReferencia(fov){encuadre=fov;resize()}
 export function cambiarAngular(){

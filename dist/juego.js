@@ -1,4 +1,4 @@
-import {R,ritmo,FIJAS,calidadGuardada} from './nivelGrafico.js'
+import {R,ritmo,FIJAS,calidadGuardada,baja} from './nivelGrafico.js'
 import {uso,claseVehiculo} from './uso.js'
 import {sereno} from './luzDelDia.js'
 import {precisa} from './profundidad.js'
@@ -698,23 +698,30 @@ let guardada,elegida
 try{guardada=localStorage.getItem(preferencia);elegida=localStorage.getItem(claveCalidad)}catch{}
 // Las pruebas y los enlaces con ?calidad= mandan sobre lo elegido.
 if(probar||['maxima','auto','reconstruida'].includes(opciones.get('calidad')))elegida=null
+if(baja)elegida='baja'
 const maxima=calidadInicial(opciones.get('calidad'),guardada,mac)
 let fija=false,reconstruida=quiereReconstruccion(opciones.get('calidad'),guardada)
 let calidad=calidadGuardada(elegida,opciones.get('calidad')||guardada)
 selector('calidad',calidad,{auto:tr('Se ajusta sola a tu equipo.'),alta:tr('La mejor imagen. Pide un equipo potente.'),
- ...'fluida' in FIJAS&&{fluida:tr('Más fluidez, con menos detalle en la imagen y los reflejos.'),equilibrada:tr('Un punto medio entre fluidez e imagen.')}},v=>{
+ ...'fluida' in FIJAS&&{baja:tr('Para equipos modestos: se ve menos lejos y con menos detalle. Recarga el juego.'),fluida:tr('Más fluidez, con menos detalle en la imagen y los reflejos.'),equilibrada:tr('Un punto medio entre fluidez e imagen.')}},v=>{
  try{
   localStorage.setItem(claveCalidad,v)
   // La resolución se guarda como siempre: escala.js la lee antes de crear el lienzo.
   if(v==='auto')localStorage.removeItem(preferencia)
-  else localStorage.setItem(preferencia,v==='alta'?'maxima':'reconstruida')
+  else localStorage.setItem(preferencia,v==='alta'?'maxima':v==='baja'?'auto':'reconstruida')
  }catch{}
+ // Entrar o salir de Baja se aplica al volver a cargar, sin un ?calidad= que mande sobre lo elegido.
+ if(v==='baja'!==baja){
+  const url=new URL(location.href);url.searchParams.delete('calidad')
+  if(url.href===location.href)location.reload();else location.replace(url)
+  return
+ }
  ponerCalidad(v)
 })
 function ponerCalidad(v){
  calidad=v;marcha.fijar(FIJAS[v]);reconstruida=v!=='alta'
  // Sin historial para reconstruir la vista, Fluida y Equilibrada usan la resolución automática.
- configurarResolucion(v==='alta'||(v==='auto'?mac:suavizado.admiteReconstruccion))
+ configurarResolucion(v==='alta'||v!=='baja'&&(v==='auto'?mac:suavizado.admiteReconstruccion))
 }
 // Ahorro de batería: 30 cuadros por segundo y menos píxeles. En automático
 // se activa cuando el equipo no está conectado a la corriente.

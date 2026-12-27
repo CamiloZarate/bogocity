@@ -59,7 +59,7 @@ function personaje(doc,poner,nombreRadio,alCambiar){
 // Una recarga del propio juego (idioma, calidad, gráficos perdidos) no vuelve a preguntar.
 const SIN_PANEL='bogota.sinPanel'
 // Quien ya jugó una vez entra derecho: lo del panel se cambia después en Pausa.
-const LISTO='bogotown.listo'
+const LISTO='bogotown.listo',GUARDADA='bogota.guardada'
 // Aviso arriba mientras la partida va y viene de la cuenta.
 function avisos(doc){
  const estilo=doc.createElement('style')
@@ -85,7 +85,11 @@ function botonSalir(doc){
  b.id='salirGuardar';b.type='button';b.textContent=tr('Guardar y salir')
  b.onclick=async()=>{
   b.disabled=true;b.textContent=tr('Sincronizando…')
-  if(await salir())return location.reload()
+  if(await salir()){
+   // La página se recarga: la confirmación se muestra en la pantalla de entrada.
+   try{sessionStorage.setItem(GUARDADA,Date.now())}catch{}
+   return location.reload()
+  }
   b.disabled=false;b.textContent=tr('No se pudo guardar. Toca para reintentar')
  }
  doc.querySelector('#alPie').prepend(b)
@@ -115,6 +119,15 @@ function traerPartida(doc,panel,carga){
   const boton=panel.querySelector('#conGoogle'),sin=panel.querySelector('#sinCuenta')
   if(yo.nombre)boton.querySelector('span').textContent=tr('Continuar como {nombre}',{nombre:yo.nombre})
   sin.textContent=tr('Jugar sin guardar')
+  let cuando=0
+  try{cuando=+sessionStorage.getItem(GUARDADA);sessionStorage.removeItem(GUARDADA)}catch{}
+  if(cuando){
+   const aviso=doc.createElement('p')
+   aviso.setAttribute('role','status')
+   aviso.style.cssText='margin:6px 0 10px;padding:10px 12px;border-radius:12px;background:#1f7a46;color:#fff;font-weight:800;text-align:center'
+   aviso.textContent=tr('✓ Tu partida quedó guardada a las {hora}',{hora:new Date(cuando).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'})})
+   panel.querySelector('#entrada').prepend(aviso)
+  }
   // Con el permiso de hace un momento entra sin preguntar.
   if(hayPermiso()){boton.disabled=false;boton.click()}
  })

@@ -2,6 +2,28 @@
 // que el juego ya lee al cargar: así lo escogido vale desde la primera cuadra, sin recargar.
 import {tr} from './idioma.js'
 import {leerEnlace,guardarMusica} from './miMusica.js'
+import {CLIENTE,cargarGoogle,conectar} from './nube.js'
+// El botón de la cuenta: sólo aparece si el sitio tiene su identificador de Google.
+function cuenta(doc,antesDe){
+ if(!CLIENTE)return
+ const caja=doc.createElement('fieldset'),titulo=doc.createElement('legend'),boton=doc.createElement('button'),nota=doc.createElement('small')
+ titulo.textContent=tr('Tu cuenta');boton.type='button';boton.textContent=tr('Continuar con Google');boton.disabled=true
+ boton.style.cssText='width:100%;padding:9px;border-radius:20px;background:#fff;color:#1f1f1f;font-weight:600'
+ nota.textContent=tr('Guarda tu plata, casas y vehículos para seguir en cualquier equipo.')
+ caja.append(titulo,boton,nota);antesDe.before(caja)
+ cargarGoogle(doc).then(()=>{boton.disabled=false},()=>{nota.textContent=tr('No se pudo cargar el inicio de Google.')})
+ boton.onclick=async()=>{
+  boton.disabled=true
+  try{
+   const r=await conectar(async()=>confirm(tr('Ya hay una partida en tu cuenta de Google. ¿Usarla en lugar de la de este equipo?')))
+   boton.textContent=tr('Sesión iniciada')
+   nota.textContent=tr(r==='traida'?'Cargamos tu partida guardada.':'Tu partida quedó guardada en tu cuenta.')
+  }catch(e){
+   console.warn('Google',e);boton.disabled=false
+   nota.textContent=tr('No se pudo iniciar sesión. Inténtalo otra vez.')
+  }
+ }
+}
 // Una recarga del propio juego (idioma, calidad, gráficos perdidos) no vuelve a preguntar.
 const SIN_PANEL='bogota.sinPanel'
 const NOTAS={
@@ -63,6 +85,7 @@ export function panelInicio(doc=document){
  musica.value=antes
  carga.classList.add('ajustando');panel.hidden=false
  const jugar=panel.querySelector('#jugar')
+ cuenta(doc,jugar)
  jugar.focus()
  return new Promise(listo=>{
   jugar.onclick=()=>{

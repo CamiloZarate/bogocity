@@ -273,7 +273,7 @@ const nombreDe=d=>traducir(d[0]),zonaDe=d=>traducir(d[1])
 // En inglés una vía genérica («Vía de servicio») aparece también por su traducción.
 const viaTraducida=(via,q)=>{const s=tr(via);return s!==via&&normalizar(s).includes(q)}
 
-export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[],ruta=null){
+export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[],ruta=null,encargos=null){
  const modal=$('#barrio'),foto=$('#vistaMapa'),list=$('#paradas'),aqui=$('#aqui')
  const panel=$('#atlas'),luz=$('#luz'),cerrar=$('#cerrarMapa'),pie=$('#columna .pie')
  modal.setAttribute('aria-label',tr('Mapa de Bogotá'))
@@ -286,6 +286,11 @@ export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[],r
  busqueda.type='search';busqueda.id='buscarVia';busqueda.placeholder=tr('Buscar lugar o vía');busqueda.autocomplete='off'
  busqueda.setAttribute('aria-label',tr('Buscar lugar o vía'))
  list.before(busqueda)
+ // Dos secciones: los lugares de la ciudad y las misiones que se pueden tomar.
+ const secciones=crear('div',null,'seccionesAtlas')
+ const verLugares=crear('button',tr('Lugares')),verMisiones=crear('button',tr('Misiones'))
+ secciones.setAttribute('role','group');secciones.append(verLugares,verMisiones);busqueda.before(secciones)
+ let enMisiones=false
  const barra=crear('div',null,'accionesAtlas'),inicio=crear('button',tr('Volver al inicio'))
  luz.before(barra);barra.append(inicio,luz)
  const canvas=crear('canvas'),g=canvas.getContext('2d'),pines=crear('div',null,'puntosAtlas')
@@ -496,11 +501,12 @@ export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[],r
  function filtrar(){
   const q=nombreVia(normalizar(busqueda.value))
   const coincidencias=[]
-  const datos=local()?chico:((q?atlas?.lugares:atlas?.visibles)||[])
+  const misiones=enMisiones&&!local()
+  const datos=local()?chico:misiones?(encargos?.()||[]):((q?atlas?.lugares:atlas?.visibles)||[])
   datos.forEach((d,i)=>{
    if(!q||normalizar(d[0]+' '+d[1]).includes(q)||normalizar(nombreDe(d)+' '+zonaDe(d)).includes(q))coincidencias.push([d,i])
   })
-  if(q&&!local()&&atlas){
+  if(q&&!local()&&!misiones&&atlas){
    const esquina=cruce(q,atlas.calles,p.x,p.z,datos)
    if(esquina&&!coincidencias.some(([d])=>d===esquina))coincidencias.unshift([esquina,-1])
    const barrios=atlas.barrios.filter(d=>normalizar(d[0]).includes(q))
@@ -532,7 +538,7 @@ export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[],r
    }
    return {pin,op,i,destino,idx}
   })
-  if(!elementos.length)list.append(crear('p',q?tr('Sin coincidencias.'):fallo?tr('No se pudo cargar la red vial.'):tr('Cargando el mapa…'),'sinParadas'))
+  if(!elementos.length)list.append(crear('p',misiones&&!q?tr('No hay misiones libres ahora. Termina la que tienes.'):q?tr('Sin coincidencias.'):fallo?tr('No se pudo cargar la red vial.'):tr('Cargando el mapa…'),'sinParadas'))
   if(fallo&&!local()){
    const reintento=crear('button',tr('Reintentar'))
    reintento.onclick=cargar;list.append(reintento)
@@ -571,12 +577,17 @@ export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[],r
   foto.style.backgroundImage=local()?'url(ortofoto.webp)':''
   guia.innerHTML=local()?tr('Selecciona una parada'):doble(tr('Arrastra o toca una vía'),tr('Elige una vía o una parada'))
   controles.hidden=escala.hidden=flecha.hidden=local()
+  secciones.hidden=local()
+  panel.dataset.seccion=enMisiones&&!local()?'misiones':'lugares'
+  verLugares.setAttribute('aria-pressed',!enMisiones);verMisiones.setAttribute('aria-pressed',enMisiones)
   busqueda.value='';busqueda.placeholder=local()?tr('Buscar parada'):tr('Lugar, vía o cruce (11 con 82)')
   pie.innerHTML=local()?tr('Foto aérea: SDP / IDECA'):'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Catastro Bogotá'
   mensaje(local()||atlas?'':tr('Cargando vías…'))
   if(!local()&&!atlas)cargar()
   filtrar()
  }
+ verLugares.onclick=()=>{enMisiones=false;seleccionar(modo)}
+ verMisiones.onclick=()=>{enMisiones=true;seleccionar(modo)}
  const relativo=e=>{
   const r=foto.getBoundingClientRect()
   return [e.clientX-r.left,e.clientY-r.top]

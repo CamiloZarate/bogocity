@@ -28,7 +28,7 @@ body.driving #accion73{display:none}
  #road{font-size:20px;max-width:54vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-height:480px) and (orientation:landscape){
- #ojos{right:calc(var(--mx) + 143px);top:var(--top)}
+ #ojos{right:calc(var(--mx) + 190px);top:var(--top)}
  #dedos #golpear{width:60px;height:60px}#dedos button{width:54px;height:54px}
  #equipo{bottom:calc(var(--bot) + 70px)}
  body:not(.driving) #dock{bottom:var(--bot);right:calc(var(--mx) + 161px)}

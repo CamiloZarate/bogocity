@@ -44,7 +44,7 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
   }
   /* Celular acostado: no hay alto para otra fila, así que el botón va junto a los de arriba. */
   @media(pointer:coarse) and (max-height:480px){
-   #abrirSala{left:auto;right:calc(max(14px,env(safe-area-inset-right)) + 194px);top:calc(var(--top) + 6px)}
+   #abrirSala{left:auto;right:calc(max(14px,env(safe-area-inset-right)) + 243px);top:calc(var(--top) + 6px)}
    #enLinea{left:auto;right:var(--mx);top:calc(var(--top) + 96px);max-height:calc(100dvh - var(--top) - 126px)}
   }`
  document.head.appendChild(estilo)

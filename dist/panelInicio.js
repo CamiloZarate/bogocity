@@ -6,7 +6,7 @@ import {CLIENTE,cargarGoogle,conectar,perfil} from './nube.js'
 const G='<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#ea4335" d="M24 9.5c3.5 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285f4" d="M47 24.6c0-1.600-.1-3.100-.4-4.600H24v9h12.900c-.6 3-2.3 5.500-4.8 7.200l7.700 6c4.500-4.2 7.200-10.400 7.200-17.600z"/><path fill="#fbbc05" d="M10.5 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34a853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.7-6c-2.1 1.400-4.900 2.3-8.2 2.3-6.300 0-11.600-4.200-13.500-9.9l-8 6.200C6.500 42.6 14.600 48 24 48z"/></svg>'
 // Primer paso: la cuenta. Los ajustes salen después de entrar (o de seguir sin cuenta).
 // El paso sólo aparece si el sitio tiene su identificador de Google.
-function cuenta(doc,panel,alSeguir){
+function cuenta(doc,despuesDe,alSeguir,panel){
  if(!CLIENTE)return alSeguir()
  const caja=doc.createElement('div'),foto=doc.createElement('img'),nota=doc.createElement('p')
  const boton=doc.createElement('button'),sin=doc.createElement('button'),texto=doc.createElement('span')
@@ -17,10 +17,11 @@ function cuenta(doc,panel,alSeguir){
  boton.innerHTML=G;boton.append(texto)
  sin.textContent=tr('Jugar sin cuenta')
  nota.textContent=tr('Guarda tu plata, casas y vehículos para seguir en cualquier equipo.')
- caja.append(foto,boton,nota,sin)
- panel.querySelector('#inicioTitulo').after(caja)
- panel.classList.add('entrando')
- const seguir=()=>{panel.classList.remove('entrando');alSeguir()}
+ caja.append(foto,boton,nota)
+ if(panel)caja.append(sin)
+ despuesDe.after(caja)
+ panel?.classList.add('entrando')
+ const seguir=()=>{panel?.classList.remove('entrando');alSeguir()}
  sin.onclick=()=>{caja.remove();seguir()}
  cargarGoogle(doc).then(()=>{boton.disabled=false},()=>{nota.textContent=tr('No se pudo cargar el inicio de Google.')})
  boton.onclick=async()=>{
@@ -39,22 +40,39 @@ function cuenta(doc,panel,alSeguir){
  }
 }
 // Hombre o mujer: se guarda antes de pedir el juego, que es cuando se lee.
-function personaje(doc,antesDe){
+function personaje(doc,poner,nombreRadio,alCambiar){
  const caja=doc.createElement('fieldset'),titulo=doc.createElement('legend'),fila=doc.createElement('div')
- caja.id='genero';titulo.textContent=tr('Tu personaje')
+ caja.className='genero';titulo.textContent=tr('Tu personaje')
  let actual='hombre'
  try{actual=localStorage.getItem('bogotown.genero')==='mujer'?'mujer':'hombre'}catch{}
  for(const [valor,nombre] of [['hombre','Hombre'],['mujer','Mujer']]){
   const rotulo=doc.createElement('label'),radio=doc.createElement('input'),foto=doc.createElement('img'),texto=doc.createElement('span')
-  radio.type='radio';radio.name='inicio-genero';radio.value=valor;radio.checked=valor===actual
-  radio.onchange=()=>{try{localStorage.setItem('bogotown.genero',valor)}catch{}}
+  radio.type='radio';radio.name=nombreRadio;radio.value=valor;radio.checked=valor===actual
+  radio.onchange=()=>{try{localStorage.setItem('bogotown.genero',valor)}catch{};alCambiar?.()}
   foto.src='personaje-'+valor+'.webp';foto.alt='';texto.textContent=tr(nombre)
   rotulo.append(radio,foto,texto);fila.append(rotulo)
  }
- caja.append(titulo,fila);antesDe.before(caja)
+ caja.append(titulo,fila);poner(caja)
 }
 // Una recarga del propio juego (idioma, calidad, gráficos perdidos) no vuelve a preguntar.
 const SIN_PANEL='bogota.sinPanel'
+// Quien ya jugó una vez entra derecho: lo del panel se cambia después en Pausa.
+const LISTO='bogotown.listo'
+// En Pausa: cambiar de personaje (se carga de nuevo) y entrar con Google.
+export function menuCuenta(doc=document){
+ const menu=doc.querySelector('#miCuenta')
+ personaje(doc,caja=>menu.append(caja),'menu-genero',()=>{omitirPanel();location.reload()})
+ cuenta(doc,menu.querySelector('summary'),()=>doc.querySelector('#recordarGoogle')?.remove())
+ // Google pide un clic en cada visita: a quien ya entró se le ofrece un momento, sin tapar el juego.
+ const yo=CLIENTE&&perfil()
+ let primera=true
+ try{primera=!localStorage.getItem(LISTO)}catch{}
+ if(!yo||primera)return
+ const b=doc.createElement('button')
+ b.id='recordarGoogle';b.type='button';b.textContent=tr('Seguir guardando como {nombre}',{nombre:yo.nombre})
+ b.onclick=()=>{b.remove();doc.querySelector('#miCuenta #conGoogle')?.click()}
+ doc.body.append(b);setTimeout(()=>b.remove(),30000)
+}
 const NOTAS={
  calidad:{auto:'Se ajusta sola a tu equipo.',baja:'Para equipos modestos: se ve menos lejos y con menos detalle.',
   fluida:'Más fluidez, con menos detalle en la imagen y los reflejos.',equilibrada:'Un punto medio entre fluidez e imagen.',alta:'La mejor imagen. Pide un equipo potente.'},
@@ -85,7 +103,7 @@ export function panelInicio(doc=document){
  const panel=doc.querySelector('#inicio'),carga=doc.querySelector('#loading')
  const q=new URLSearchParams(location.search)
  let saltar=false
- try{saltar=sessionStorage.getItem(SIN_PANEL)==='1';sessionStorage.removeItem(SIN_PANEL)}catch{}
+ try{saltar=sessionStorage.getItem(SIN_PANEL)==='1'||localStorage.getItem(LISTO)==='1';sessionStorage.removeItem(SIN_PANEL)}catch{}
  // Los enlaces de prueba o con calidad puesta, y los navegadores manejados por un guion, entran derecho.
  if(saltar||q.has('calidad')||q.has('pruebas')||navigator.webdriver){panel.remove();return Promise.resolve()}
  const movil=matchMedia('(pointer:coarse)').matches
@@ -115,7 +133,10 @@ export function panelInicio(doc=document){
  carga.classList.add('ajustando');panel.hidden=false
  const jugar=panel.querySelector('#jugar')
  // La partida de la nube puede traer otro personaje: se pinta después de entrar.
- cuenta(doc,panel,()=>{personaje(doc,panel.querySelector('fieldset'));jugar.focus()})
+ cuenta(doc,panel.querySelector('#inicioTitulo'),()=>{
+  const antes=panel.querySelector('fieldset')
+  personaje(doc,caja=>antes.before(caja),'inicio-genero');jugar.focus()
+ },panel)
  return new Promise(listo=>{
   jugar.onclick=()=>{
    const texto=musica.value.trim()
@@ -124,6 +145,7 @@ export function panelInicio(doc=document){
     if(!leerEnlace(texto)){aviso.textContent=tr('Ese enlace no es de YouTube ni de Spotify.');return}
     guardarMusica(texto)
    }
+   try{localStorage.setItem(LISTO,'1')}catch{}
    panel.remove();carga.classList.remove('ajustando');listo()
   }
   musica.onkeydown=e=>{if(e.key==='Enter')jugar.onclick()}

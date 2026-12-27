@@ -1,6 +1,22 @@
 // Interfaz en inglés: {texto en español: traducción}. La clave es el texto exacto que se pasa a tr().
 // Nombres de vías, lugares y personas se quedan en español. source/prueba_idioma.mjs revisa que no falte ninguna.
 export default {
+ "Personaje y cuenta":"Character and account",
+ "Seguir guardando como {nombre}":"Keep saving as {nombre}",
+ "Palanca izquierda; hasta el borde para trotar":"Left stick; push to the edge to jog",
+ "Desliza sobre la calle":"Swipe over the street",
+ "Saltar y golpear":"Jump and punch",
+ "Botones de abajo a la derecha":"Buttons at the bottom right",
+ "Botón naranja":"Orange button",
+ "Manejar":"Drive",
+ "Flechas para girar, Gas y Freno; mantén Freno para ir en reversa":"Arrows to steer, Gas and Brake; hold Brake to reverse",
+ "Toca el personaje o el velocímetro":"Tap your character or the speedometer",
+ "Botón del teléfono, arriba":"Phone button, at the top",
+ "Toca el mapa pequeño":"Tap the small map",
+ "Avioneta: potencia":"Plane: throttle",
+ "Avioneta: timón":"Plane: rudder",
+ "Avioneta: nariz y alabeo":"Plane: pitch and roll",
+ "Flechas":"Arrows",
  "Inicio":"Home",
  "Celular":"Phone",
  "Banco":"Bank",

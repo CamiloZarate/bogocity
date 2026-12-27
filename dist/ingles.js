@@ -1,6 +1,22 @@
 // Interfaz en inglés: {texto en español: traducción}. La clave es el texto exacto que se pasa a tr().
 // Nombres de vías, lugares y personas se quedan en español. source/prueba_idioma.mjs revisa que no falte ninguna.
 export default {
+ "Continuar como {nombre}":"Continue as {nombre}",
+ "Jugar sin cuenta":"Play without an account",
+ "Hola, {nombre}.":"Hi, {nombre}.",
+ "Tu personaje":"Your character",
+ "Hombre":"Man",
+ "Mujer":"Woman",
+ "Chaqueta café y jean":"Brown jacket and jeans",
+ "Camiseta vinotinto y jean":"Burgundy tee and jeans",
+ "Buzo negro y cargo verde":"Black hoodie and green cargos",
+ "Uniforme de enfermera":"Nurse's uniform",
+ "Cárdigan largo y pantalón negro":"Long cardigan and black trousers",
+ "Saco de punto beige":"Beige knit sweater",
+ "Blazer rosado con jean":"Pink blazer with jeans",
+ "Sastre negro":"Black suit",
+ "Sastre de rayas":"Pinstripe suit",
+ "Vestido café y botas":"Brown dress and boots",
  "La ciudad es tuya":"The city is yours",
  "Guardada en tu garaje":"Parked in your garage",
  "Motos":"Motorcycles",

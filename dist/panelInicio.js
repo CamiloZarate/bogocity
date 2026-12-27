@@ -2,27 +2,56 @@
 // que el juego ya lee al cargar: así lo escogido vale desde la primera cuadra, sin recargar.
 import {tr} from './idioma.js'
 import {leerEnlace,guardarMusica} from './miMusica.js'
-import {CLIENTE,cargarGoogle,conectar} from './nube.js'
-// El botón de la cuenta: sólo aparece si el sitio tiene su identificador de Google.
-function cuenta(doc,antesDe){
- if(!CLIENTE)return
- const caja=doc.createElement('fieldset'),titulo=doc.createElement('legend'),boton=doc.createElement('button'),nota=doc.createElement('small')
- titulo.textContent=tr('Tu cuenta');boton.type='button';boton.textContent=tr('Continuar con Google');boton.disabled=true
- boton.style.cssText='width:100%;padding:9px;border-radius:20px;background:#fff;color:#1f1f1f;font-weight:600'
+import {CLIENTE,cargarGoogle,conectar,perfil} from './nube.js'
+const G='<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#ea4335" d="M24 9.5c3.5 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285f4" d="M47 24.6c0-1.600-.1-3.100-.4-4.600H24v9h12.900c-.6 3-2.3 5.500-4.8 7.200l7.700 6c4.500-4.2 7.200-10.400 7.200-17.600z"/><path fill="#fbbc05" d="M10.5 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34a853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.7-6c-2.1 1.400-4.900 2.3-8.2 2.3-6.300 0-11.600-4.200-13.500-9.9l-8 6.200C6.500 42.6 14.600 48 24 48z"/></svg>'
+// Primer paso: la cuenta. Los ajustes salen después de entrar (o de seguir sin cuenta).
+// El paso sólo aparece si el sitio tiene su identificador de Google.
+function cuenta(doc,panel,alSeguir){
+ if(!CLIENTE)return alSeguir()
+ const caja=doc.createElement('div'),foto=doc.createElement('img'),nota=doc.createElement('p')
+ const boton=doc.createElement('button'),sin=doc.createElement('button'),texto=doc.createElement('span')
+ const yo=perfil()
+ caja.id='entrada';boton.type=sin.type='button';boton.id='conGoogle';sin.id='sinCuenta';boton.disabled=true
+ foto.alt='';foto.referrerPolicy='no-referrer';foto.hidden=!yo?.foto;if(yo?.foto)foto.src=yo.foto
+ texto.textContent=yo?.nombre?tr('Continuar como {nombre}',{nombre:yo.nombre}):tr('Continuar con Google')
+ boton.innerHTML=G;boton.append(texto)
+ sin.textContent=tr('Jugar sin cuenta')
  nota.textContent=tr('Guarda tu plata, casas y vehículos para seguir en cualquier equipo.')
- caja.append(titulo,boton,nota);antesDe.before(caja)
+ caja.append(foto,boton,nota,sin)
+ panel.querySelector('#inicioTitulo').after(caja)
+ panel.classList.add('entrando')
+ const seguir=()=>{panel.classList.remove('entrando');alSeguir()}
+ sin.onclick=()=>{caja.remove();seguir()}
  cargarGoogle(doc).then(()=>{boton.disabled=false},()=>{nota.textContent=tr('No se pudo cargar el inicio de Google.')})
  boton.onclick=async()=>{
   boton.disabled=true
   try{
    const r=await conectar(async()=>confirm(tr('Ya hay una partida en tu cuenta de Google. ¿Usarla en lugar de la de este equipo?')))
-   boton.textContent=tr('Sesión iniciada')
-   nota.textContent=tr(r==='traida'?'Cargamos tu partida guardada.':'Tu partida quedó guardada en tu cuenta.')
+   const ya=perfil()
+   if(ya?.foto){foto.src=ya.foto;foto.hidden=false}
+   caja.classList.add('dentro');boton.remove();sin.remove()
+   nota.textContent=(ya?.nombre?tr('Hola, {nombre}.',{nombre:ya.nombre})+' ':'')+tr(r==='traida'?'Cargamos tu partida guardada.':'Tu partida quedó guardada en tu cuenta.')
+   seguir()
   }catch(e){
    console.warn('Google',e);boton.disabled=false
    nota.textContent=tr('No se pudo iniciar sesión. Inténtalo otra vez.')
   }
  }
+}
+// Hombre o mujer: se guarda antes de pedir el juego, que es cuando se lee.
+function personaje(doc,antesDe){
+ const caja=doc.createElement('fieldset'),titulo=doc.createElement('legend'),fila=doc.createElement('div')
+ caja.id='genero';titulo.textContent=tr('Tu personaje')
+ let actual='hombre'
+ try{actual=localStorage.getItem('bogotown.genero')==='mujer'?'mujer':'hombre'}catch{}
+ for(const [valor,nombre] of [['hombre','Hombre'],['mujer','Mujer']]){
+  const rotulo=doc.createElement('label'),radio=doc.createElement('input'),foto=doc.createElement('img'),texto=doc.createElement('span')
+  radio.type='radio';radio.name='inicio-genero';radio.value=valor;radio.checked=valor===actual
+  radio.onchange=()=>{try{localStorage.setItem('bogotown.genero',valor)}catch{}}
+  foto.src='personaje-'+valor+'.webp';foto.alt='';texto.textContent=tr(nombre)
+  rotulo.append(radio,foto,texto);fila.append(rotulo)
+ }
+ caja.append(titulo,fila);antesDe.before(caja)
 }
 // Una recarga del propio juego (idioma, calidad, gráficos perdidos) no vuelve a preguntar.
 const SIN_PANEL='bogota.sinPanel'
@@ -85,8 +114,8 @@ export function panelInicio(doc=document){
  musica.value=antes
  carga.classList.add('ajustando');panel.hidden=false
  const jugar=panel.querySelector('#jugar')
- cuenta(doc,jugar)
- jugar.focus()
+ // La partida de la nube puede traer otro personaje: se pinta después de entrar.
+ cuenta(doc,panel,()=>{personaje(doc,panel.querySelector('fieldset'));jugar.focus()})
  return new Promise(listo=>{
   jugar.onclick=()=>{
    const texto=musica.value.trim()

@@ -6,7 +6,10 @@
 export const CLIENTE='463294730196-d2t0av1eod7vssjc63vrhec0c7meoogb.apps.googleusercontent.com'
 const PERMISO='https://www.googleapis.com/auth/drive.appdata',ARCHIVO='partida.json'
 const MARCA='bogotown.nube'
-export const CLAVES=['arsenal','misiones','casas','garaje','ropero','trabajos','nombre','musica'].map(c=>'bogotown.'+c)
+// Nombre y foto para saludar al jugador; se quedan en este equipo.
+export const PERFIL='bogotown.perfil'
+const CUENTA=PERMISO+' openid profile'
+export const CLAVES=['arsenal','misiones','casas','garaje','ropero','trabajos','nombre','musica','genero'].map(c=>'bogotown.'+c)
 
 export function partida(almacen){
  const datos={}
@@ -72,14 +75,27 @@ export function cargarGoogle(doc=document){
 }
 // Debe llamarse desde un clic y con la librería ya cargada: abre la ventana de Google.
 const pedirToken=()=>new Promise((listo,fallo)=>{
- google.accounts.oauth2.initTokenClient({client_id:CLIENTE,scope:PERMISO,
+ google.accounts.oauth2.initTokenClient({client_id:CLIENTE,scope:CUENTA,
   callback:r=>r.access_token&&google.accounts.oauth2.hasGrantedAllScopes(r,PERMISO)?listo(r.access_token):fallo(Error(r.error||'Sin permiso')),
   error_callback:e=>fallo(Error(e.type))}).requestAccessToken()
 })
 
+async function guardarPerfil(token,almacen){
+ try{
+  const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}})
+  if(!r.ok)return
+  const {name,given_name,picture}=await r.json()
+  almacen.setItem(PERFIL,JSON.stringify({nombre:given_name||name||'',foto:/^https:\/\/[\w.-]+\.googleusercontent\.com\//.test(picture)?picture:''}))
+ }catch(e){console.warn('Perfil',e)}
+}
+export function perfil(almacen=localStorage){
+ try{return JSON.parse(almacen.getItem(PERFIL))}catch{return null}
+}
+
 // Entra, junta las dos partidas y sigue subiendo los cambios mientras se juega.
 export async function conectar(elegirNube,almacen=localStorage){
- const d=drive(await pedirToken())
+ const token=await pedirToken(),d=drive(token)
+ await guardarPerfil(token,almacen)
  const resultado=await sincronizar(d,almacen,elegirNube)
  let ultima=JSON.stringify(partida(almacen)),ocupada=false
  const subir=async()=>{

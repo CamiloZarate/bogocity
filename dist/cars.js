@@ -1905,7 +1905,7 @@ const curvas=[false,true].map(otra=>{
  const inicio=207-x0-radio,norte=inicio+giro,salida=norte+z0-z1,fin=salida+giro
  return {x0,x1,z0,z1,inicio,norte,salida,fin,largo:fin+204-x1-radio}
 })
-function posicionCircuito(r,t,out){
+export function posicionCircuito(r,t,out){
  if(r<4){
   const X=-207+t*411
   if(r===0||r===3){

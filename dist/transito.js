@@ -1,6 +1,6 @@
 import {numeroCarriles} from './demarcacion.js'
 // Reutiliza los coches del núcleo en las calles de los sectores cercanos.
-import {traffic,cars,moveTraffic,mostrarAutos} from './cars.js'
+import {traffic,cars,moveTraffic,mostrarAutos,posicionCircuito} from './cars.js'
 import {ubicarAuto,cabeAuto} from './espacio.js'
 import {enCarrilTM} from './carrilTM.js'
 import {permiteParqueoEnDosSentidos} from './parqueados.js'
@@ -801,20 +801,37 @@ export function transito(p,dt,vecinas,metros=0){
  mostrarAutos(p,dt)
 }
 // Quien quedó corrido por un choque vuelve a andar: su conductor sigue adentro,
-// espera un momento y retoma el carril si no quedó muy lejos de él.
-const PAUSA_CHOQUE=7
+// espera un momento y retoma el carril. Si quedó lejos, primero se arrima despacio.
+const PAUSA_CHOQUE=7,enCircuito={x:0,z:0,a:0}
+const puedeVolver=(q,p)=>!q.tomado&&q!==p.seat&&q.salud>0&&!q.vxGolpe&&!q.vzGolpe
+// Un paso hacia la pose del carril; si algo estorba, espera. Lo que no se ve se
+// acomoda de una. Devuelve true al llegar.
+function arrimar(q,p,x,z,a,dt){
+ const dx=x-q.x,dz=z-q.z,d=hypot(dx,dz),giro=Math.atan2(sin(a-q.a),cos(a-q.a))
+ if(d<.1&&abs(giro)<.05)return true
+ const oculto=hypot(q.x-p.x,q.z-p.z)>25&&!enVista(q.x,q.z,p)&&!enVista(x,z,p)
+ const k=oculto?1:min(1,1.8*dt/max(d,.01))
+ const nx=q.x+dx*k,nz=q.z+dz*k,na=oculto?a:q.a+max(-dt,min(dt,giro))
+ if(cabeAuto(nx,nz,na,q,q.nivel||0))return false
+ ubicarAuto(q,nx,nz,na)
+ return oculto
+}
 function reanudar(q,p,dt){
- if(q.tomado||q===p.seat||q.salud<=0||q.vxGolpe||q.vzGolpe){q.pausaChoque=0;return false}
+ if(!puedeVolver(q,p)){q.pausaChoque=0;q.vuelta=null;return false}
  if((q.pausaChoque=(q.pausaChoque??0)+dt)<PAUSA_CHOQUE)return false
- q.pausaChoque=PAUSA_CHOQUE-1
- const c=tramoCercano(q.x,q.z,5,q.a)
- if(!c)return false
- const r=ruta(c.s,c.d,Math.imul(serie+1,0x9e3779b9))
- if(r.l-c.d<30)return false
- const [x,z,a]=posicion(r,c.d)
- if(hypot(x-q.x,z-q.z)>1.8||cabeAuto(x,z,a,q,q.nivel||0))return false
- r.tipo=c.s.tipo;r.vel=velocidades[c.s.tipo]??6.3
- q.desplazado=false;q.pausaChoque=0
+ let v=q.vuelta
+ if(!v){
+  const c=tramoCercano(q.x,q.z,14,q.a)??tramoCercano(q.x,q.z,14)
+  const r=c&&ruta(c.s,c.d,Math.imul(serie+1,0x9e3779b9))
+  if(!r||r.l-c.d<30){q.pausaChoque=PAUSA_CHOQUE-1;return false}
+  const [x,z,a]=posicion(r,c.d)
+  r.tipo=c.s.tipo;r.vel=velocidades[c.s.tipo]??6.3
+  v=q.vuelta={r,x,z,a}
+ }
+ const {r,x,z,a}=v
+ if((hypot(x-q.x,z-q.z)>1.8||cos(a-q.a)<.8)&&!arrimar(q,p,x,z,a,dt))return false
+ if(cabeAuto(x,z,a,q,q.nivel||0))return false
+ q.desplazado=false;q.pausaChoque=0;q.vuelta=null
  ubicarAuto(q,x,z,a);incorporar(q,r);q.reincorporar=false
  return true
 }
@@ -835,8 +852,13 @@ function simular(p,dt,vecinas){
  let repintar=false
  desplazados.length=0
  for(const q of traffic){
-  if(q.desplazado!==true){q.pausaChoque=0;continue}
+  if(q.desplazado!==true){q.pausaChoque=0;q.vuelta=null;continue}
   if(q.exterior&&reanudar(q,p,dt))continue
+  // En el circuito, cars.js lo retoma apenas queda cerca.
+  if(!q.exterior&&q.pausaChoque>=6&&puedeVolver(q,p)){
+   posicionCircuito(q.r,q.t,enCircuito)
+   if(hypot(enCircuito.x-q.x,enCircuito.z-q.z)>1.7||cos(enCircuito.a-q.a)<.8)arrimar(q,p,enCircuito.x,enCircuito.z,enCircuito.a,dt)
+  }
   circulando.delete(q)
   if(q===p.seat){desplazados.push(q);continue}
   const d2=(q.x-p.x)**2+(q.z-p.z)**2

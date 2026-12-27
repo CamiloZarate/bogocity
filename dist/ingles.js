@@ -154,6 +154,7 @@ export default {
  "Contra el reloj":"Against the Clock",
  "¡Voy tardísimo para una cita en el Virrey! Consiga carro y lléveme ese recado en menos de 75 segundos.":"I'm so late for a date at the Virrey! Get a car and take them a message for me in under 75 seconds.",
  "Llega al Parque El Virrey":"Get to Parque El Virrey",
+"Comida":"Food",
  "Domicilio: almuerzo":"Delivery: Lunch",
  "Tengo un ajiaco que tiene que llegar calientico a la Torre de la 90. Tiene 2 minutos, y no me lo vaya a voltear.":"I've got an ajiaco that has to reach Torre de la 90 nice and hot. You have 2 minutes, and don't you dare tip it over.",
  "Entrega el ajiaco en la Torre de la 90":"Deliver the ajiaco to Torre de la 90",

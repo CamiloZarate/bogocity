@@ -72,9 +72,11 @@ if(!telefono){
 }
 const gl=renderer.getContext(),di=gl.getExtension('WEBGL_debug_renderer_info')
 export const software=di&&/swiftshader|llvmpipe/i.test(gl.getParameter(di.UNMASKED_RENDERER_WEBGL))
-// En Baja y en celulares ninguna imagen sube a la gráfica con más de 512: Three achica sola la gente, los carros
-// y los letreros. En un celular, pasarse de memoria le quita los gráficos a la página y el juego se recarga.
-if(baja||telefono)renderer.capabilities.maxTextureSize=512
+// Para ahorrar memoria, Three achica las imágenes que sube: a 512 en Baja y a 1024 en celulares. El tope es
+// sólo para imágenes: la pantalla y las sombras siguen usando el de verdad (topeGrafica).
+const topeGrafica=renderer.capabilities.maxTextureSize
+renderer.capabilities.topeGrafica=topeGrafica
+if(baja||telefono)renderer.capabilities.maxTextureSize=baja?512:1024
 brillo.activo&&=!mobile&&!software&&!baja
 if(brillo.activo)orientarCielo(T.ShaderChunk)
 // Lo opaco sale con alfa 1 y una hoja con menos. La gente y los vehículos salen
@@ -127,7 +129,7 @@ export function lenteReferencia(fov){encuadre=fov;resize()}
 export function cambiarAngular(){
  angular=!angular;resize();return angular
 }
-const limiteTextura=Math.min(renderer.capabilities.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
+const limiteTextura=Math.min(topeGrafica,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
 const [maxVistaX,maxVistaY]=gl.getParameter(gl.MAX_VIEWPORT_DIMS)
 // Ahorro de batería: menos píxeles por cuadro (juego.js limita además los cuadros).
 let ahorro=false
@@ -328,7 +330,7 @@ export async function setup(){
  anticiparActores()
  const gi=new URLSearchParams(globalThis.location?.search).get('gi')
  // En Baja no se calcula la luz indirecta: en gráficas viejas era trabajo de más justo al cargar.
- const luz=gi==='0'||(baja||telefono)&&!gi?null:prepararLuz(T,gi)
+ const luz=gi==='0'||baja&&!gi?null:prepararLuz(T,gi)
  const files='red_brick red_bricks_04 red_bricks_04N concrete_wall_004 concrete_pavement_02 concrete_pavement_02N concrete_floor_02 red_brick_pavers asphalt_02 asphalt_02N cesped cortezas oak ash arbolado sky ao wooden_lounge lebombo variacion_suelo granos_asfalto'.split(' ')
  let n=0
  await Promise.all(files.map(async k=>{

@@ -633,17 +633,31 @@ async function aCabecera(){
 }
 const prediosChico=[null,data[0]]
 // La ruta por las calles: primero el pasajero o la entrega del turno; si no, el punto marcado en el mapa.
+const puestosMapa=()=>ambulantes.puntos().map(q=>({x:q.x,z:q.z,nombre:'Comida',color:'#ff9f43'}))
 const rutaGps=guia(async()=>{
  const r=await fetch('ciudad/red_vial.bin')
  if(!r.ok)throw Error('red_vial HTTP '+r.status)
  const flujo=new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))
  return new Response(flujo).arrayBuffer()
 })
-const metaRuta=()=>camello.meta??(navegacion.marca?{x:navegacion.marca[2],z:navegacion.marca[3]}:null)
+// Con una misión en marcha, su destino más cercano. Se mira dos veces por segundo, no en cada cuadro.
+let destinoMision=null,miradaMision=-1e9
+function metaRuta(){
+ if(mision.activa){
+  const ahora=performance.now()
+  if(ahora-miradaMision>500){
+   miradaMision=ahora;destinoMision=null
+   let cerca=Infinity
+   for(const d of mision.puntos()){const m=Math.hypot(d.x-p.x,d.z-p.z);if(m<cerca){cerca=m;destinoMision={x:d.x,z:d.z}}}
+  }
+  if(destinoMision)return destinoMision
+ }
+ return camello.meta??(navegacion.marca?{x:navegacion.marca[2],z:navegacion.marca[3]}:null)
+}
 const navegacion=mapa(p,estado=>{
  paused=estado;stop()
  sincronizarAudio()
-},(x,z,...mas)=>{uso.viaje(x,z);return viajar(x,z,...mas)},paradasCiudad,()=>enEncargo()?[...(mision.activa?mision.puntos():[]),...camello.puntos(),...red.puntos()]:[...mision.puntos(),...tienda.puntos(),...mecanica.puntos(),...vestuario.puntos(),...hogar.puntos(),...camello.puntos(),...red.puntos()],()=>[prediosChico,...ciudad.vecinas(p.x,p.z,600)],{
+},(x,z,...mas)=>{uso.viaje(x,z);return viajar(x,z,...mas)},paradasCiudad,()=>enEncargo()?[...puestosMapa(),...(mision.activa?mision.puntos():[]),...camello.puntos(),...red.puntos()]:[...puestosMapa(),...mision.puntos(),...tienda.puntos(),...mecanica.puntos(),...vestuario.puntos(),...hogar.puntos(),...camello.puntos(),...red.puntos()],()=>[prediosChico,...ciudad.vecinas(p.x,p.z,600)],{
  puntos:()=>rutaGps.puntos,
  pedir:()=>rutaGps.actualizar(p,metaRuta())
 })
@@ -942,7 +956,7 @@ function updateUI(){
  // En pantalla táctil, al manejar la palanca se cambia por dos flechas. La avioneta sigue con palanca.
  const flechas=on&&!p.seat.avion
  if(flechas!==document.body.classList.contains('flechas')){
-  document.body.classList.toggle('flechas',flechas)
+  document.body.classList.toggle('flechas',flechas);p.flechas=flechas&&matchMedia('(pointer:coarse)').matches
   right=fwd=0;stick=null;keys.KeyA=keys.KeyD=false;$('#stick').style.transform='none'
  }
 }
@@ -1097,6 +1111,8 @@ function mini(){
  if(!encargo){tienda.mini(map,p,scale);mecanica.mini(map,p,scale);vestuario.mini(map,p,scale);hogar.mini(map,p,scale)}
  if(!encargo||mision.activa)mision.mini(map,scale)
  else mision.sucio=false
+ // Los puestos donde se compra comida (sólo los que caben en el círculo).
+ for(const q of ambulantes.puntos())if(Math.hypot(q.x-p.x,q.z-p.z)*scale<185)puntoMini(map,p,q.x,q.z,scale,'#ff9f43')
  camello.mini(map,scale);red.mini(map,scale);ley.mini(map,scale,puntoMini)
  if(marca)navegacion.indicar(map,scale)
 }

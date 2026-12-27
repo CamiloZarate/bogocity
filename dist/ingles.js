@@ -1,6 +1,8 @@
 // Interfaz en inglés: {texto en español: traducción}. La clave es el texto exacto que se pasa a tr().
 // Nombres de vías, lugares y personas se quedan en español. source/prueba_idioma.mjs revisa que no falte ninguna.
 export default {
+ "Faltó marcar la casilla de Google Drive, por eso no se puede guardar. Toca otra vez y márcala.":"The Google Drive box was not checked, so your game cannot be saved. Tap again and check it.",
+ "En la ventana de Google marca la casilla de Drive: ahí se guarda tu progreso.":"In the Google window, check the Drive box: that is where your progress is saved.",
  "Sincronizando…":"Syncing…",
  "No se pudo guardar en tu cuenta":"Could not save to your account",
  "✓ Partida sincronizada":"✓ Game synced",

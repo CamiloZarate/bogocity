@@ -17,7 +17,7 @@ function cuenta(doc,despuesDe,alSeguir,panel){
  texto.textContent=yo?.nombre?tr('Continuar como {nombre}',{nombre:yo.nombre}):tr('Continuar con Google')
  boton.innerHTML=G;boton.append(texto)
  sin.textContent=tr('Jugar sin cuenta')
- nota.textContent=tr('Guarda tu plata, casas y vehículos para seguir en cualquier equipo.')
+ nota.textContent=tr('Guarda tu plata, casas y vehículos para seguir en cualquier equipo.')+' '+tr('En la ventana de Google marca la casilla de Drive: ahí se guarda tu progreso.')
  caja.append(foto,boton,nota)
  if(panel)caja.append(sin)
  despuesDe.after(caja)
@@ -37,7 +37,7 @@ function cuenta(doc,despuesDe,alSeguir,panel){
    seguir(r)
   }catch(e){
    console.warn('Google',e);boton.disabled=false
-   nota.textContent=tr('No se pudo iniciar sesión. Inténtalo otra vez.')
+   nota.textContent=tr(e.message==='Sin permiso'?'Faltó marcar la casilla de Google Drive, por eso no se puede guardar. Toca otra vez y márcala.':'No se pudo iniciar sesión. Inténtalo otra vez.')
   }
  }
 }

@@ -1273,8 +1273,8 @@ function tick(now){
    p.golpeUrbano=null
   }
   if(p.chocados){
-   const {carros,fuerza}=p.chocados,q=carros.find(q=>!q.tomado&&traffic.includes(q))
-   if(q&&!jugadorSalud.muerto)reclamos.iniciar(q,fuerza)
+   const {carros,fuerza,ajena}=p.chocados,q=carros.find(q=>!q.tomado&&traffic.includes(q))
+   if(q&&!jugadorSalud.muerto)reclamos.iniciar(q,fuerza,ajena)
    p.chocados=null
   }
   p.impacto=0

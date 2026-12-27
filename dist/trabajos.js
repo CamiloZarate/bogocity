@@ -12,6 +12,8 @@
 import {puntoMini} from './personajes.js'
 import {arsenal,pesos} from './arsenal.js'
 import {calleCercana,bloqueo} from './espacio.js'
+import {bajoPuente} from './viaductos.js'
+import {excavado} from './desniveles.js'
 import {interiorMapa} from './cobertura.js'
 import {tr} from './idioma.js'
 import {segun} from './leyendas.js'
@@ -111,21 +113,43 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
  const tipoDe=c=>c.ride?'domicilio':c.taxi?'taxi':c.real==='ambulancia'?'ambulancia':'app'
  const guardar=()=>{try{localStorage.setItem(CLAVE,JSON.stringify(totales))}catch{}}
 
- // Punto de calzada libre entre rmin y rmax metros de (cx, cz).
+ // Ni bajo un puente ni en una zanja: ahí el aviso se pierde entre las pilas.
+ const despejado=(x,z)=>!bajoPuente(x,z)&&!excavado(x,z,2)
+ // Desde un punto de calzada, el borde más cercano: dónde se detiene el vehículo
+ // (pegado al andén) y dónde espera la persona (en un andén de verdad, no en un separador).
+ function orilla(v){
+  const ux=Math.cos(v.a),uz=Math.sin(v.a)
+  for(let k=.5;k<=14;k+=.5)for(const s of [1,-1]){
+   const en=m=>[v.x+ux*s*m,v.z+uz*s*m]
+   const [x,z]=en(k)
+   if(!(calleCercana(x,z)[0]>0))continue
+   const [ex,ez]=en(k+1),[fx,fz]=en(k+2),[px,pz]=en(Math.max(0,k-1.8))
+   if(calleCercana(ex,ez)[0]>.5&&calleCercana(fx,fz)[0]>.5&&calleCercana(px,pz)[0]<-1
+    &&!bloqueo(ex,ez,.5,null,true)&&!bloqueo(px,pz,1.2,null,false)&&despejado(ex,ez)&&despejado(px,pz))
+    return {x:px,z:pz,anden:{x:ex,z:ez}}
+  }
+  return null
+ }
+ // Punto de calzada libre entre rmin y rmax metros de (cx, cz), de preferencia
+ // junto a un andén; si por ahí no hay ninguno, cualquiera despejado.
  function puntoVia(cx,cz,rmin,rmax,intentos=60){
+  let suelto=null
   for(let i=0;i<intentos;i++){
    const r=rmin+Math.random()*(rmax-rmin),g=Math.random()*Math.PI*2
    const x=cx+Math.sin(g)*r,z=cz-Math.cos(g)*r
    if(!interiorMapa(x,z,12))continue
    const [d,nombre,a]=calleCercana(x,z)
    // d es la distancia al borde de la vía: negativa dentro de la calzada
-   if(!(d<-1.6)||!Number.isFinite(a)||bloqueo(x,z,1.2,null,false))continue
-   return {x,z,a,nombre:typeof nombre==='string'&&nombre!=='Bogotá'?nombre:''}
+   if(!(d<-1.6)||!Number.isFinite(a)||bloqueo(x,z,1.2,null,false)||!despejado(x,z))continue
+   const v={x,z,a,nombre:typeof nombre==='string'&&nombre!=='Bogotá'?nombre:''},junto=orilla(v)
+   if(junto)return Object.assign(v,junto)
+   suelto??=v
   }
-  return null
+  return suelto
  }
  // Andén junto a un punto de calzada, para que espere la persona.
  function anden(v){
+  if(v.anden)return v.anden
   const ux=Math.cos(v.a),uz=Math.sin(v.a)
   for(let k=2;k<=14;k+=.5)for(const s of [1,-1]){
    const x=v.x+ux*s*k,z=v.z+uz*s*k
@@ -158,7 +182,7 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
   const v=puntoVia(d.x0,d.z0,0,Math.min(220,(d.propio?45:75)+d.intentos*14),24)
   d.intentos++
   if(!v)return false
-  d.x=v.x;d.z=v.z;d.a=v.a;d.fijo=true
+  d.x=v.x;d.z=v.z;d.a=v.a;d.anden=v.anden;d.fijo=true
   if(!d.propio&&v.nombre)d.nombre=v.nombre
   return true
  }
@@ -194,6 +218,10 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
   ocultar();colocar(destino)
   say(tr(azar(cfg.sube),{d:nombreDe(destino)}))
  }
+ // Lo que vale el viaje en curso, sin propinas, y lo que queda de eso tras los golpes o la demora.
+ const tarifa=()=>(oficio().base+oficio().metro*recorrido)*(t==='app'&&carro.sport?1.5:1)*(1+Math.min(.5,.1*racha))
+ const queda=()=>oficio().reloj?(reloj>limite?.5:1):Math.max(.4,1-.15*golpes)
+ const redondo=n=>Math.round(n/100)*100
  function entregar(){
   const cfg=oficio()
   let pago=cfg.base+cfg.metro*recorrido,nota=''
@@ -258,7 +286,12 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
    const tiempo=resta===null?'':`<span class="tiempo${resta<=12?' apurado':''}">⏱ ${resta<0?tr('tarde'):Math.floor(resta/60)+':'+String(resta%60).padStart(2,'0')}</span>`
    const obj=fase==='libre'||fase==='pausa'?tr('Buscando el siguiente viaje…'):fuera>0?tr('Vuelve al vehículo ({n} s)',{n:Math.ceil(15-fuera)}):
     llevar?tr('{tarea} a {d}',{tarea:tr(cfg.llevar),d:nombreDe(destino)}):tr(cfg.recoger)
-   html=`<b>${tr(cfg.nombre)}${racha?' · '+tr('racha {n}',{n:racha}):''}</b><div class="obj">${obj}</div><div class="meta"><span>${dist!=null?Math.round(dist)+' m':''}</span>${tiempo}<span>${pesos(turno.ganado)}</span></div>`
+   let viaje=''
+   if(llevar){
+    const lleno=redondo(tarifa()),va=redondo(tarifa()*queda())
+    viaje=`<div class="obj">${tr('Este viaje: {plata}',{plata:pesos(va)})}${va<lleno?` <span class="tiempo apurado">(−${pesos(lleno-va)})</span>`:''}</div>`
+   }
+   html=`<b>${tr(cfg.nombre)}${racha?' · '+tr('racha {n}',{n:racha}):''}</b><div class="obj">${obj}</div>${viaje}<div class="meta"><span>${dist!=null?Math.round(dist)+' m':''}</span>${tiempo}<span>${tr('Turno: {plata}',{plata:pesos(turno.ganado)})}</span></div>`
   }
   if(panel.hidden===ver)panel.hidden=!ver
   if(html!==ultimo){panel.classList.toggle('activo',!!t);panel.innerHTML=html;ultimo=html}
@@ -303,7 +336,12 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
   }
   pintar(dist)
  }
- api.choque=v=>{if(t&&fase==='llevar'&&v>4){golpes++;if(t!=='domicilio'&&golpes<4)say(tr('¡Uy, con cuidado!'))}}
+ api.choque=v=>{
+  if(!t||fase!=='llevar'||v<=4)return
+  const antes=redondo(tarifa()*queda());golpes++
+  const menos=antes-redondo(tarifa()*queda())
+  if(menos>0)say(tr('¡Uy, con cuidado!')+' −'+pesos(menos))
+ }
  api.fallar=()=>{if(t)terminar(tr('Se acabó el turno'))}
  api.alternar=alternar
  api.siguiente=()=>{if(t&&fase==='libre'){nuevoViaje();pintar()}}

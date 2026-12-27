@@ -10,7 +10,7 @@ const elem=()=>({addEventListener(){},style:{},classList:{remove(){},add(){},tog
 const store=new Map()
 Object.assign(globalThis,{localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},document:{head:elem(),body:elem(),createElement:elem},requestAnimationFrame:f=>f()})
 async function module(name){
- const code=src(name).replace("import {puntoMini} from './personajes.js'","const puntoMini=()=>{}").replace("import {calleCercana,bloqueo} from './espacio.js'","const calleCercana=(x,z)=>globalThis.road(x,z),bloqueo=()=>false").replaceAll("from './","from '"+dir)
+ const code=src(name).replace("import {puntoMini} from './personajes.js'","const puntoMini=()=>{}").replace("import {bajoPuente} from './viaductos.js'","const bajoPuente=(x,z)=>!!globalThis.puente?.(x,z)").replace("import {excavado} from './desniveles.js'","const excavado=()=>false").replace("import {calleCercana,bloqueo} from './espacio.js'","const calleCercana=(x,z)=>globalThis.road(x,z),bloqueo=()=>false").replaceAll("from './","from '"+dir)
  return import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))
 }
 const T=await import(dir+'three.module.min.js'),{arsenal,pesos}=await import(dir+'arsenal.js'),{salud}=await import(dir+'salud.js'),{tr}=await import(dir+'idioma.js')
@@ -111,3 +111,18 @@ const plata=arsenal.plata,v=jugadorSalud.vida
 comer({tipo:'tinto'});assert.equal(arsenal.plata,plata-1500);assert.equal(jugadorSalud.vida,v+10)
 comer({tipo:'parrilla'});assert.equal(jugadorSalud.vida,100);const full=arsenal.plata;comer({tipo:'tinto'});assert.equal(arsenal.plata,full)
 console.log('chaleco, choque, curación, tope y cobro OK')
+// La recogida queda junto al andén y nunca bajo un puente.
+job.alternar()
+globalThis.road=x=>Math.abs(x%40)<5?[Math.abs(x%40)-5,'Calle',0]:[Math.min(Math.abs(x%40)-5,35-Math.abs(x%40)),'',0]
+globalThis.puente=x=>x<0
+let k=0;Math.random=()=>(k=(k+.6180339)%1)
+p.x=p.z=0;p.seat={taxi:true}
+for(let i=0;i<20;i++){
+ job.alternar()
+ const o=job.estado().origen
+ assert.ok(o.x>=0,'bajo el puente')
+ assert.ok(road(o.x)[0]<-1&&road(o.anden.x)[0]>.5,'lejos del andén')
+ assert.ok(Math.hypot(o.anden.x-o.x,o.anden.z-o.z)<3.5)
+ job.alternar()
+}
+console.log('recogida junto al andén y fuera de los puentes OK')

@@ -59,9 +59,16 @@ export function reclamo({hud,say,pausar,liberar,conducta}){
   a.onclick=pagar;b.onclick=negociar;c.onclick=volarse
  }
  return {
-  iniciar(carro,fuerza){
+  // ajena: la velocidad con la que venía el otro, cuando el golpe fue culpa suya.
+  iniciar(carro,fuerza,ajena=0){
    if(abierto||Date.now()-(visto.get(carro)||-OLVIDO)<OLVIDO)return
-   visto.set(carro,Date.now());abierto=true;pide=cobro(fuerza);rondas=0;frase=azar(QUEJAS)
+   visto.set(carro,Date.now())
+   if(ajena){
+    const plata=cobro(ajena)
+    arsenal.sumar(plata);say(tr('Te chocaron: el conductor te pagó {plata}',{plata:pesos(plata)}))
+    return
+   }
+   abierto=true;pide=cobro(fuerza);rondas=0;frase=azar(QUEJAS)
    pintar();caja.hidden=false;liberar?.();pausar(true)
   }
  }

@@ -1,6 +1,9 @@
 // Interfaz en inglés: {texto en español: traducción}. La clave es el texto exacto que se pasa a tr().
 // Nombres de vías, lugares y personas se quedan en español. source/prueba_idioma.mjs revisa que no falte ninguna.
 export default {
+ "Te chocaron: el conductor te pagó {plata}":"You got hit: the driver paid you {plata}",
+ "Este viaje: {plata}":"This ride: {plata}",
+ "Turno: {plata}":"Shift: {plata}",
  "Moto en venta: habla con el vendedor":"Bike for sale: talk to the seller",
  "Primero cómprala en el concesionario":"Buy it at the dealership first",
  "Motos y súper carros. Se pagan con la plata de las misiones.":"Bikes and supercars. Paid with mission money.",

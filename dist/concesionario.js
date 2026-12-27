@@ -10,9 +10,9 @@ import {doble,glifo} from './leyendas.js'
 
 const LOCALES=[
  {nombre:'Sofía',persona:'hombre07',modelo:2,x:5.6,z:-138},          // Chicó, carrera 16
- {nombre:'Andrés',persona:'hombre20',modelo:2,x:103.6,z:1556},       // Unilago
- {nombre:'Julián',persona:'hombre12',modelo:0,x:293.8,z:-3488},      // Calle 127
- {nombre:'Camilo',persona:'hombre03',modelo:2,x:417.8,z:3336},       // Chapinero
+ {nombre:'Andrés',persona:'hombre20',modelo:2,x:104.1,z:1556},       // Unilago
+ {nombre:'Julián',persona:'hombre12',modelo:0,x:294.4,z:-3491.4},      // Calle 127
+ {nombre:'Camilo',persona:'hombre03',modelo:2,x:417.4,z:3331},       // Chapinero
  {nombre:'Don Mario',persona:'hombre17',modelo:0,x:-6310.2,z:-4720}  // Suba
 ]
 // Precios altos a propósito: son la meta de muchos encargos.

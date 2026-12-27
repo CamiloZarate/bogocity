@@ -77,11 +77,16 @@ function probar(c,x,z,a,piso,vel,conductor,origen){
  }
  return 0
 }
+// Con qué velocidad venía el otro encima, si traía más que la del golpe de quien conduce.
+let ajena=0
 function aplicar(){
  let fuerza=0
+ ajena=0
  for(const [q,d] of plan){
   const previo=(q.vxGolpe||0)*d.nx+(q.vzGolpe||0)*d.nz
   fuerza=max(fuerza,d.fuerza-previo)
+  const suya=-(sin(q.a)*d.nx-cos(q.a)*d.nz)*(q.marcha||0)
+  if(suya>d.fuerza)ajena=max(ajena,suya)
   q.desplazado=true;q.bahia=false;q.marcha=0
   const impulso=max(0,min(12,d.fuerza*(q.suv?.63:.74))-previo)
   q.vxGolpe=(q.vxGolpe||0)+d.nx*impulso
@@ -226,7 +231,7 @@ export function conducir(p,x,z,a,piso,dt){
   const fuerza=aplicar()
   p.impacto=max(p.impacto||0,fuerza)
   // Para el reclamo del conductor (reclamo.js): solo al primer contacto y con golpe de verdad.
-  if(!c.contacto&&fuerza>2)p.chocados={carros:[...plan.keys()],fuerza}
+  if(!c.contacto&&(fuerza>2||ajena>2))p.chocados={carros:[...plan.keys()],fuerza,ajena}
   // Un solo intercambio de impulso al primer contacto. Al seguir acelerando
   // hay resistencia al empuje, sin anular la velocidad en cada subpaso.
   if(!c.contacto)p.v*=1-min(.48,.32*fuerza/max(.1,v))

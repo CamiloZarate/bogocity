@@ -263,6 +263,17 @@ function buscar(x,z,a,anterior,peatonal,plano){
  return resultado
 }
 
+// Si el punto queda bajo la losa de un puente, o a menos de `margen` metros de ella.
+export function bajoPuente(x,z,margen=3){
+ for(let i=floor((x-margen)/celda);i<=floor((x+margen)/celda);i++)
+ for(let j=floor((z-margen)/celda);j<=floor((z+margen)/celda);j++){
+  for(const s of rejilla.get(clave(i,j))??[]){
+   const dx=x-s.x,dz=z-s.z,t=limite((dx*s.dx+dz*s.dz)/(s.L*s.L),0,1)
+   if(mezcla(s.h,s.H,t)>2&&Math.hypot(dx-s.dx*t,dz-s.dz*t)<mezcla(s.A,s.B,t)+margen)return true
+  }
+ }
+ return false
+}
 export function offsetPuente(x,z,a,anterior=0,peatonal=false,plano){
  return max(0,buscar(x,z,a,anterior,peatonal,plano))
 }

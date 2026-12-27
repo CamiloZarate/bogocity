@@ -3,7 +3,7 @@
 // El juego sigue guardando en localStorage; esto trae la copia antes de empezar y la sube después.
 
 // El identificador de cliente OAuth es público. Vacío: el botón no aparece.
-export const CLIENTE=''
+export const CLIENTE='463294730196-d2t0av1eod7vssjc63vrhec0c7meoogb.apps.googleusercontent.com'
 const PERMISO='https://www.googleapis.com/auth/drive.appdata',ARCHIVO='partida.json'
 const MARCA='bogotown.nube'
 export const CLAVES=['arsenal','misiones','casas','garaje','ropero','trabajos','nombre','musica'].map(c=>'bogotown.'+c)

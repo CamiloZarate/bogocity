@@ -1,6 +1,8 @@
 // Interfaz en inglés: {texto en español: traducción}. La clave es el texto exacto que se pasa a tr().
 // Nombres de vías, lugares y personas se quedan en español. source/prueba_idioma.mjs revisa que no falte ninguna.
 export default {
+ "Buscando domicilio…":"Looking for a delivery…",
+ "Buscando servicio…":"Looking for a ride…",
  "Toca el botón Compartir":"Tap the Share button",
  "Elige «Agregar a inicio»":"Choose “Add to Home Screen”",
  "Toca «Agregar» y abre BogoCity desde el ícono":"Tap “Add” and open BogoCity from its icon",

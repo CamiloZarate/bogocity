@@ -50,7 +50,7 @@ const CLAVE='bogotown.trabajos',AZUL=0x35d0ff,COLOR='#35d0ff'
 const RADIO=10,QUIETO=1.3
 const azar=l=>l[Math.floor(Math.random()*l.length)]
 
-export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>false,buscado=()=>0,alPagar,alEntregar}){
+export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>false,buscado=()=>0,alPagar,alEntregar,alEmpezar}){
  let registro={}
  try{registro=JSON.parse(localStorage.getItem(CLAVE))||{}}catch{}
  const totales={viajes:registro.viajes|0,ganado:registro.ganado||0,racha:registro.racha|0}
@@ -224,7 +224,10 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
   if(ocupado())return say(tr('Termina primero la misión.'))
   if(buscado())return say(tr('Con la policía detrás nadie se te sube.'))
   t=tipoDe(p.seat);carro=p.seat;racha=0;fuera=0;turno={viajes:0,ganado:0}
-  nuevoViaje();pintar()
+  // Con celular, primero se le ve buscar; él pide luego el viaje con siguiente().
+  if(alEmpezar?.())fase='libre'
+  else nuevoViaje()
+  pintar()
  }
  function terminar(motivo){
   const plata=pesos(turno.ganado)

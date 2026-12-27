@@ -177,9 +177,11 @@ export function banco({say,p,estrellas,activo,curar,cajeros,marcar,liberar,alPag
    if(!oficio){pantalla='inicio';return PANTALLAS.inicio()}
    const domicilio=oficio.uno==='domicilio'
    if(q.fase==='libre'){
+    if(entregado){
     nodo('tarjeta hecho',`<div class="chulo">✓</div><small>${tr(domicilio?'¡Domicilio entregado!':'¡Servicio terminado!')}</small><big>+${pesos(entregado?.pago||0)}</big>`)
     nodo('tarjeta doble',`<div><small>${tr('Turno')}</small><b>${pesos(q.ganado)}</b></div><div><small>${tr(domicilio?'Entregas':'Viajes')}</small><b>${q.viajes}</b></div>`)
-    nodo('tarjeta hecho',`<div class="girando"></div><b class="titulo">${tr(domicilio?'Buscando el siguiente domicilio…':'Buscando el siguiente servicio…')}</b>`)
+    }
+    nodo('tarjeta hecho',`<div class="girando"></div><b class="titulo">${tr(entregado?(domicilio?'Buscando el siguiente domicilio…':'Buscando el siguiente servicio…'):domicilio?'Buscando domicilio…':'Buscando servicio…')}</b>`)
     accion(tr('Terminar turno'),()=>trabajo.alternar())
    }else if(q.fase){
     nodo('tarjeta',`<small>${tr(q.fase==='recoger'?'Vas a recoger':'Vas a entregar')}</small><b class="titulo">${q.tarea||tr('Buscando el siguiente viaje…')}</b>${q.metros==null?'':`<big>${distancia(q.metros)}</big>`}<small>${tr('Sigue la ruta marcada en el mapa.')}</small>`)
@@ -187,7 +189,7 @@ export function banco({say,p,estrellas,activo,curar,cajeros,marcar,liberar,alPag
     accion(tr('Terminar turno'),()=>trabajo.alternar())
    }else{
     nodo('tarjeta hecho',`${cuadro(oficio.icono)}<b class="titulo">${tr(oficio.nombre)}</b><small>${tr(domicilio?'Recoge pedidos y entrégalos contra el reloj.':'Recoge pasajeros y llévalos a su destino.')}</small>`)
-    accion(tr('Empezar turno'),()=>{trabajo.alternar();if(trabajo.info().fase)cerrar()}).className='principal grande'
+    accion(tr('Empezar turno'),()=>trabajo.alternar()).className='principal grande'
    }
   },
   banco(){
@@ -267,5 +269,7 @@ export function banco({say,p,estrellas,activo,curar,cajeros,marcar,liberar,alPag
  },1000)
  // Al terminar un servicio el celular sale solo, buscando el siguiente.
  const entrega=d=>{entregado=d;buscar=4;guardarlo=0;pantalla='trabajo';caja.hidden=false;setTimeout(pintar);return true}
- return {conducta:c.conducta,cerrar,entrega}
+ // Al empezar turno (K o el aviso) sale buscando el primero.
+ const buscando=()=>{entregado=null;buscar=3;guardarlo=0;pantalla='trabajo';caja.hidden=false;setTimeout(pintar);return true}
+ return {conducta:c.conducta,cerrar,entrega,buscando}
 }

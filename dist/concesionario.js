@@ -2,6 +2,7 @@
 // grandes y súper carros con la plata de las misiones. Lo comprado queda guardado y se pide en cualquier local
 // (las motos, además, amanecen en el andén de la carrera 16). Sin comprar no se ven ni se pueden tomar (q.oculto).
 import {puntoMini} from './personajes.js'
+import {calleCercana} from './espacio.js'
 import {arsenal,pesos} from './arsenal.js'
 import {tr} from './idioma.js'
 import {doble,glifo} from './leyendas.js'
@@ -108,6 +109,16 @@ export function concesionario({hud,say,gente,liberar,alComprar,monturas,autos,bl
  }
  function entregar(v){
   const {carro}=v
+  // Los carros se dejan junto al bordillo: en el andén quedaban pegados a porteros y vendedores.
+  if(carro){
+   const sitios=[]
+   for(const r of [6.5,8,10,12,14])for(let i=0;i<16;i++){
+    const g=i*Math.PI/8,x=actual.x+r*Math.sin(g),z=actual.z+r*Math.cos(g),[d,,a]=calleCercana(x,z)
+    if(d<0&&Number.isFinite(a)&&!bloqueo(x,z,1.2,null,true,0))sitios.push([Math.abs(d+1.5)+r*.1,x,z,a])
+   }
+   const s=sitios.sort((a,b)=>a[0]-b[0])[0]
+   if(s){colocar(v,s[1],s[2],s[3]);return true}
+  }
   for(const r of carro?[6.5,7.5,8.5,10]:[3.5,4,5,6])for(let i=0;i<8;i++){
    const g=i*Math.PI/4,x=actual.x+r*Math.sin(g),z=actual.z+r*Math.cos(g)
    if(bloqueo(x,z,carro?1.6:.9,null,true,0))continue

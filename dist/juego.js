@@ -587,7 +587,7 @@ const vestuario=ropa({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),vestir
 const cajeros=()=>[...vestuario.puntos(),...tienda.puntos()].map(q=>({x:q.x,z:q.z,nombre:q.nombre,color:'#3ddc84'}))
 const celular=banco({say,p,estrellas:()=>ley.estrellas,activo:()=>!paused,curar:n=>jugadorSalud.curar(n),cajeros,trabajo:camello,
  marcar:(nombre,x,z)=>navegacion.marcar(nombre,x,z),liberar:()=>raton?.soltar(),alPagar:()=>ruidos.compra()})
-const reclamos=reclamo({hud:$('#hud'),say,p,liberar:()=>raton?.soltar(),conducta:n=>celular.conducta(n)})
+const reclamos=reclamo({hud:$('#hud'),say,pausar:estado=>{paused=estado;stop();sincronizarAudio()},liberar:()=>raton?.soltar(),conducta:n=>celular.conducta(n)})
 if(!vuelo)elegirPrimero({hud:$('#hud'),liberar:()=>raton?.soltar(),alElegir:()=>traerCupe()})
 const hogar=casas({flota:()=>garaje,parqueo,hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),p,auto:()=>ultimoAuto,curar:n=>jugadorSalud.curar(n),alPagar:()=>ruidos.compra(),
  mundo:{T,scene,mats,altura,piso,camera,renderer,jugador,invalidar:()=>suavizado.invalidar(),
@@ -1263,7 +1263,7 @@ function tick(now){
   }
   if(p.chocados){
    const {carros,fuerza}=p.chocados,q=carros.find(q=>!q.tomado&&traffic.includes(q))
-   if(q)reclamos.iniciar(q,fuerza)
+   if(q&&!jugadorSalud.muerto)reclamos.iniciar(q,fuerza)
    p.chocados=null
   }
   p.impacto=0

@@ -68,6 +68,10 @@ casaloma.suelo=.325
 for(const [cruce,x,z] of [[0,87.2,-7.3],[1,87.9,-222.1]]){
  rutas.push({tipo:cruce,x,z,u:x+15.4,v:z,len:15.4,f:0,vel:1.65,suelo:.305,cruce})
 }
+// Peatones de los demás semáforos: movilidad los reparte por los cruces cercanos.
+const cebras=Array.from({length:6},(_,k)=>({tipo:k%4,x:1e5,z:1e5,u:1e5,v:1e5,len:12,f:0,vel:1.3+k*.05,suelo:.2,cruce:k+2}))
+rutas.push(...cebras)
+let accesosVistos=0
 // Esta usuaria espera en el andén y recorre los últimos metros hasta
 // la puerta del taxi sólo después de que éste se ha detenido.
 rutas.push({tipo:2,x:101.6,z:-99.6,u:100.17,v:-102.8,len:3.51,f:0,vel:1.23,suelo:.309,pasajera:true})
@@ -1393,12 +1397,14 @@ function desplazar(q,x,z,dt){
 }
 function aceras(vecinas,p){
  const dx=p.x-centroX,dz=p.z-centroZ
- if(dx*dx+dz*dz<144&&vecinas.length===caminantes.size){
+ const accesos=p.movilidad?.accesos?.length??0
+ if(dx*dx+dz*dz<144&&vecinas.length===caminantes.size&&accesos===accesosVistos){
   let estable=true
   for(const datos of vecinas)if(!caminantes.has(datos)){estable=false;break}
   if(estable)return proximas
  }
- centroX=p.x;centroZ=p.z
+ centroX=p.x;centroZ=p.z;accesosVistos=accesos
+ p.movilidad?.ubicarCebras?.(cebras,p.x,p.z)
  for(const [datos,grupo] of caminantes)if(!vecinas.includes(datos)){
    for(const tramo of grupo)if(tramo.rutas)for(const q of tramo.rutas)if(q.g)retirar(q)
    caminantes.delete(datos)

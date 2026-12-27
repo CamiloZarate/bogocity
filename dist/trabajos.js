@@ -45,6 +45,8 @@ const ENCOMIENDA={nombre:'Conductor de ambulancia',base:8000,metro:12,min:450,ma
  sinClientes:TIPOS.ambulancia.sinClientes,abandono:'Se quedaron con la encomienda',
  sube:['Es un paquetico para {d}. Usted que va sin trancón…','Va para {d}. Si preguntan, es material médico.','Me hace el cruce hasta {d}, ¿sí? Es delicado.'],
  llega:['¡Llegó en ambulancia! Qué servicio.','Uy, pensé que le había pasado algo a alguien.','Gracias, y aquí no ha pasado nada.']}
+// Bonos: cada tantas entregas o viajes, plata extra.
+const BONOS={domicilio:{cada:15,plata:60000},servicio:{cada:20,plata:100000}}
 const PERSONAS=['mujer05','hombre12','oficina05','mujer11']
 const CLAVE='bogotown.trabajos',AZUL=0x35d0ff,COLOR='#35d0ff'
 const RADIO=10,QUIETO=1.3
@@ -53,7 +55,7 @@ const azar=l=>l[Math.floor(Math.random()*l.length)]
 export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>false,buscado=()=>0,alPagar,alEntregar,alEmpezar}){
  let registro={}
  try{registro=JSON.parse(localStorage.getItem(CLAVE))||{}}catch{}
- const totales={viajes:registro.viajes|0,ganado:registro.ganado||0,racha:registro.racha|0}
+ const totales={viajes:registro.viajes|0,ganado:registro.ganado||0,racha:registro.racha|0,domicilio:registro.domicilio|0,servicio:registro.servicio|0}
  // t: tipo; fase: 'recoger' | 'llevar' | 'pausa'
  let t=null,fase='',origen=null,destino=null,racha=0,turno={viajes:0,ganado:0},reloj=0,limite=0,golpes=0,fuera=0,pausa=0,ajuste=0,carro=null,recorrido=0,encomienda=false
  const oficio=()=>encomienda?ENCOMIENDA:TIPOS[t]
@@ -208,11 +210,16 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
   pago=Math.round(pago*(1+bono)/100)*100
   arsenal.sumar(pago);alPagar?.()
   turno.viajes++;turno.ganado+=pago
-  totales.viajes++;totales.ganado+=pago;totales.racha=Math.max(totales.racha,racha);guardar()
+  totales.viajes++;totales.ganado+=pago;totales.racha=Math.max(totales.racha,racha)
+  const clase=t==='domicilio'?'domicilio':'servicio',meta=BONOS[clase]
+  const premio=++totales[clase]%meta.cada?0:meta.plata
+  if(premio){arsenal.sumar(premio);turno.ganado+=premio;totales.ganado+=premio}
+  guardar()
   // El paciente entra a urgencias; no se queda en el andén.
   const a=!cfg.hospital&&destino.fijo&&anden(destino)
   if(a&&cliente)parar(cliente,a.x,a.z)
   say('+'+pesos(pago)+nota+(bono?' · '+tr('racha ×{n}',{n:racha}):'')+' · '+tr(azar(cfg.llega)))
+  if(premio)say(tr(clase==='domicilio'?'¡Bono por {n} domicilios! +{plata}':'¡Bono por {n} servicios! +{plata}',{n:meta.cada,plata:pesos(premio)}))
   // El celular pregunta por el siguiente; sin él, los viajes se encadenan solos.
   colocar(null)
   if(alEntregar?.({tipo:t,pago}))fase='libre'
@@ -301,6 +308,11 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
  api.alternar=alternar
  api.siguiente=()=>{if(t&&fase==='libre'){nuevoViaje();pintar()}}
  // Lo que muestra el celular: el oficio del turno o, sin turno, el del vehículo en que se va.
+ // Cuánto falta para el próximo bono del vehículo que se trabaja.
+ api.bono=()=>{
+  const clase=t==='domicilio'?'domicilio':'servicio',meta=BONOS[clase]
+  return {van:totales[clase]%meta.cada,cada:meta.cada,plata:meta.plata}
+ }
  api.info=()=>{
   const tipo=t||(p.seat&&!p.seat.avion?tipoDe(p.seat):null),meta=api.meta
   return {tipo,fase,ganado:turno.ganado,viajes:turno.viajes,metros:meta?Math.round(Math.hypot(meta.x-p.x,meta.z-p.z)):null,

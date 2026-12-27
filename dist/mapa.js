@@ -273,7 +273,7 @@ const nombreDe=d=>traducir(d[0]),zonaDe=d=>traducir(d[1])
 // En inglés una vía genérica («Vía de servicio») aparece también por su traducción.
 const viaTraducida=(via,q)=>{const s=tr(via);return s!==via&&normalizar(s).includes(q)}
 
-export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[],ruta=null,encargos=null){
+export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[],ruta=null,encargos=null,casa=null){
  const modal=$('#barrio'),foto=$('#vistaMapa'),list=$('#paradas'),aqui=$('#aqui')
  const panel=$('#atlas'),luz=$('#luz'),cerrar=$('#cerrarMapa'),pie=$('#columna .pie')
  modal.setAttribute('aria-label',tr('Mapa de Bogotá'))
@@ -293,6 +293,8 @@ export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[],r
  let enMisiones=false
  const barra=crear('div',null,'accionesAtlas'),inicio=crear('button',tr('Volver al inicio'))
  luz.before(barra);barra.append(inicio,luz)
+ // El mapa queda sólo para elegir destino: la hora pasa sola y el inicio está en la lista (Tu casa).
+ barra.hidden=true
  const canvas=crear('canvas'),g=canvas.getContext('2d'),pines=crear('div',null,'puntosAtlas')
  const texto=crear('div',null,'estadoAtlas'),tooltip=crear('div',null,'viaAtlas')
  const escala=crear('span'),flecha=crear('span','N','norteAtlas')
@@ -502,7 +504,9 @@ export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[],r
   const q=nombreVia(normalizar(busqueda.value))
   const coincidencias=[]
   const misiones=enMisiones&&!local()
-  const datos=local()?chico:misiones?(encargos?.()||[]):((q?atlas?.lugares:atlas?.visibles)||[])
+  let datos=local()?chico:misiones?(encargos?.()||[]):((q?atlas?.lugares:atlas?.visibles)||[])
+  const mia=!local()&&!misiones&&casa?.()
+  if(mia)datos=[mia,...datos]
   datos.forEach((d,i)=>{
    if(!q||normalizar(d[0]+' '+d[1]).includes(q)||normalizar(nombreDe(d)+' '+zonaDe(d)).includes(q))coincidencias.push([d,i])
   })
@@ -682,7 +686,7 @@ export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[],r
  const cursor=crear('span',null,'cursorAtlas solo-mando')
  foto.append(cursor)
  // Lo que se recorre a los lados; «marca» sólo cuando hay una puesta.
- const ANILLO=['lista','inicio','luz','marca']
+ const ANILLO=['lista','marca']
  let mx=0,my=0,sitio=null,fila=0,visto=''
  function alCursor(x,z){
   const w=foto.clientWidth,h=foto.clientHeight,s=w*zoom/ancho

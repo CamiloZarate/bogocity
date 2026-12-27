@@ -5,6 +5,7 @@ import {puntoMini} from './personajes.js'
 import {calleCercana} from './espacio.js'
 import {arsenal,pesos} from './arsenal.js'
 import {tr} from './idioma.js'
+import {elegido} from './primero.js'
 import {doble,glifo} from './leyendas.js'
 
 const LOCALES=[
@@ -17,6 +18,9 @@ const LOCALES=[
 // Precios altos a propósito: son la meta de muchos encargos.
 export const PRECIOS={'Yamaha MT-09':600000,'Kawasaki Z1000':650000,'Yamaha YZF-R1':800000,'BMW S 1000 RR':900000,
  'Ducati Panigale V4':950000,'Suzuki Hayabusa':1000000,'Kawasaki Ninja H2':1200000}
+// Las sencillas están en la vitrina de la carrera 16: se ven, pero no se montan sin comprarlas.
+const SENCILLAS={'Honda Super Cub':180000,'Rappi reparto en moto':200000,'Yamaha YBR 125':220000,'Bajaj Pulsar 135':250000,
+ 'Yamaha FZ16':280000,'Honda PCX 160':300000,'Trail':350000}
 // Por clave de malla (cars.js).
 const CARROS={ferrari:['Ferrari 458',2000000],gtr:['Nissan GT-R',1500000],gt3:['Porsche 911 GT3',1800000],p1:['McLaren P1',2500000],
  sf90:['Ferrari SF90 XX',2800000],veneno:['Lamborghini Veneno',3500000],chiron:['Bugatti Chiron',4000000]}
@@ -55,9 +59,14 @@ export function concesionario({hud,say,gente,liberar,alComprar,monturas,autos,bl
  let propias=[]
  try{propias=JSON.parse(localStorage.getItem(CLAVE))||[]}catch{}
  propias=new Set(propias)
- const venta=[...monturas.filter(q=>PRECIOS[q.modelo]).map(q=>({q,nombre:q.modelo,precio:PRECIOS[q.modelo]})),
+ const venta=[...monturas.filter(q=>PRECIOS[q.modelo]||SENCILLAS[q.modelo]).map(q=>({q,nombre:q.modelo,precio:PRECIOS[q.modelo]||SENCILLAS[q.modelo],vitrina:!!SENCILLAS[q.modelo]})),
   ...autos.filter(q=>CARROS[q.venta]).map(q=>({q,nombre:CARROS[q.venta][0],precio:CARROS[q.venta][1],carro:true}))]
- for(const {q,nombre,carro} of venta)if(!carro){q.oculto=!propias.has(nombre);if(q.oculto)q.obj.visible=false}
+ // La moto escogida al empezar ya es de quien juega.
+ const regalada=q=>q.id===4&&elegido()==='moto'
+ for(const {q,nombre,carro,vitrina} of venta){
+  if(vitrina)Object.defineProperty(q,'enVenta',{configurable:true,get:()=>!propias.has(nombre)&&!regalada(q)})
+  else if(!carro){q.oculto=!propias.has(nombre);if(q.oculto)q.obj.visible=false}
+ }
  letreros(T,scene,altura)
  const guardar=()=>{try{localStorage.setItem(CLAVE,JSON.stringify([...propias]))}catch{}}
 
@@ -133,7 +142,9 @@ export function concesionario({hud,say,gente,liberar,alComprar,monturas,autos,bl
   if(!v||!propias.has(nombre))return false
   if(jugador.seat===v.q){say(tr('Bájate antes de venderlo'));return false}
   propias.delete(nombre);guardar()
-  v.q.oculto=true;v.q.obj.visible=false
+  // Una sencilla vuelve a la vitrina; las demás desaparecen.
+  if(v.vitrina){Object.assign(v.q,v.q.origen,{px:null,pz:null,vuelco:null,tomado:false});pose(v.q)}
+  else{v.q.oculto=true;v.q.obj.visible=false}
   arsenal.sumar(reventa(v));say(tr('Vendiste {nombre} · +{plata}',{nombre,plata:pesos(reventa(v))}))
   return true
  }
@@ -148,12 +159,12 @@ export function concesionario({hud,say,gente,liberar,alComprar,monturas,autos,bl
     ${falta?`<small>${tr('Te faltan {plata}',{plata:pesos(precio-plata)})}</small>`:''}
     <div class="botones"><button data-i="${i}" ${(tuya?jugador.seat===q:falta||lleno)?'disabled':''}>${tuya?tr('Traer'):tr('Comprar')}</button>${tuya?`<button class="salir" data-v="${i}">${tr('Vender')} ${pesos(reventa(v))}</button>`:''}</div></article>`
   }
-  const vitrina=(titulo,carros)=>`<h4>${titulo}</h4><div class="rejilla">${venta.map((v,i)=>!!v.carro===carros?tarjeta(v,i):'').join('')}</div>`
+  const vitrina=(titulo,carros)=>`<h4>${titulo}</h4><div class="rejilla">${venta.map((v,i)=>!!v.carro===carros&&!regalada(v.q)?tarjeta(v,i):'').join('')}</div>`
   const filas=vitrina(tr('Motos'),false)+vitrina(tr('Súper carros'),true)
   const aviso=!cupos?'':!cupos.total?tr('Necesitas una casa con garaje para comprar: búscala en los puntos azules del mapa.')
    :tr('Garaje: {i} de {n}.',{i:cupos.usados,n:cupos.total})+(lleno?' '+tr('Está lleno: vende uno o compra otra casa.'):'')
   caja.innerHTML=`<header><h3>${tr('Concesionario de {nombre}',{nombre:actual.nombre})}</h3><span class="plata">${pesos(plata)}</span><button class="salir">${doble(tr('Salir (E)'),tr('Salir')+' '+glifo('B'))}</button></header>
-   <p>${tr('Motos grandes y súper carros. Se pagan con la plata de las misiones.')}</p><p>${aviso}</p>${filas}`
+   <p>${tr('Motos y súper carros. Se pagan con la plata de las misiones.')}</p><p>${aviso}</p>${filas}`
   caja.querySelector('.salir').onclick=cerrar
   for(const b of caja.querySelectorAll('[data-v]'))b.onclick=()=>{
    const {nombre}=venta[b.dataset.v]

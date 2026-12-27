@@ -134,12 +134,20 @@ function construir(datos){
 function giroLegal(s,t){
  return (t.b.x!==s.a.x||t.b.z!==s.a.z)&&s.u*t.u+s.v*t.v>=-.22
 }
+// ¿Se puede seguir más allá de esta vía menor? Las bahías y calles que mueren en el mapa dejaban filas eternas.
+let revisados=0
+function continua(t,metros){
+ if(metros<=0||++revisados>80)return true
+ for(const v of t.b.salidas)if(giroLegal(t,v)&&continua(v,metros-v.l))return true
+ return false
+}
 function siguiente(s,r,salidas=s.b.salidas){
  let mejor=null,puntos=-Infinity
  for(const t of salidas){
   if(!giroLegal(s,t)||r?.corredor&&!enCorredor(r.corredor,t,s))continue
   const dot=s.u*t.u+s.v*t.v
   let score=3*dot+(t.nombre===s.nombre?1.25:0)+.12*t.sentido+.08*t.tipo
+  if(salidas.length>1&&!t.tipo){revisados=0;if(!continua(t,90))score-=20}
   if(r&&salidas.length>1&&(s.subterraneo!==undefined||t.subterraneo!==undefined)){
    const semilla=Math.imul(claveNodo(t.b.x,t.b.z)^r.semilla,0x45d9f3b)
    score+=((semilla^semilla>>>16)&255)*.019
@@ -726,12 +734,13 @@ function resolverBloqueo(q,r,p){
 // Carril más próximo a un punto, para los carros que entran a un parqueadero o salen
 // de él. Devuelve la ruta y sus poses [x,z,a] junto al punto, unos metros antes y
 // unos después; el carro la sigue con incorporar().
-function tramoCercano(x,z,alcance){
+function tramoCercano(x,z,alcance,rumbo){
  let mejor=null,menor=alcance*alcance,desde=0
  for(let i=floor((x-alcance)/paso);i<=floor((x+alcance)/paso);i++)
  for(let j=floor((z-alcance)/paso);j<=floor((z+alcance)/paso);j++){
   for(const {s} of indice.get(clave(i,j))??[]){
    if(s.nivelRuta||s.subterraneo!==undefined||s.ancho<1.6)continue
+   if(rumbo!==undefined&&s.u*sin(rumbo)-s.v*cos(rumbo)<.8)continue
    const d=max(0,min(s.l,(x-s.a.x)*s.u+(z-s.a.z)*s.v)),lado=s.carril
    const d2=(x-s.a.x-d*s.u+lado*s.v)**2+(z-s.a.z-d*s.v-lado*s.u)**2
    if(d2<menor){menor=d2;mejor=s;desde=d}
@@ -791,6 +800,24 @@ export function transito(p,dt,vecinas,metros=0){
  simular(p,dt,vecinas)
  mostrarAutos(p,dt)
 }
+// Quien quedó corrido por un choque vuelve a andar: su conductor sigue adentro,
+// espera un momento y retoma el carril si no quedó muy lejos de él.
+const PAUSA_CHOQUE=7
+function reanudar(q,p,dt){
+ if(q.tomado||q===p.seat||q.salud<=0||q.vxGolpe||q.vzGolpe){q.pausaChoque=0;return false}
+ if((q.pausaChoque=(q.pausaChoque??0)+dt)<PAUSA_CHOQUE)return false
+ q.pausaChoque=PAUSA_CHOQUE-1
+ const c=tramoCercano(q.x,q.z,5,q.a)
+ if(!c)return false
+ const r=ruta(c.s,c.d,Math.imul(serie+1,0x9e3779b9))
+ if(r.l-c.d<30)return false
+ const [x,z,a]=posicion(r,c.d)
+ if(hypot(x-q.x,z-q.z)>1.8||cabeAuto(x,z,a,q,q.nivel||0))return false
+ r.tipo=c.s.tipo;r.vel=velocidades[c.s.tipo]??6.3
+ q.desplazado=false;q.pausaChoque=0
+ ubicarAuto(q,x,z,a);incorporar(q,r);q.reincorporar=false
+ return true
+}
 function simular(p,dt,vecinas){
  const fuera=!!vecinas&&zonaExterior(p.x,p.z)
  if(!fuera)desdeCentro=true
@@ -808,7 +835,8 @@ function simular(p,dt,vecinas){
  let repintar=false
  desplazados.length=0
  for(const q of traffic){
-  if(q.desplazado!==true)continue
+  if(q.desplazado!==true){q.pausaChoque=0;continue}
+  if(q.exterior&&reanudar(q,p,dt))continue
   circulando.delete(q)
   if(q===p.seat){desplazados.push(q);continue}
   const d2=(q.x-p.x)**2+(q.z-p.z)**2
@@ -887,7 +915,10 @@ function simular(p,dt,vecinas){
   if(q===p.seat||q.pool&&(q.desplazado||q.salud<=0)){circulando.delete(q);continue}
   const distancia2=(q.x-p.x)**2+(q.z-p.z)**2,rutaCorta=r.l-r.d<4
   // La que va con sirena sigue hasta que casi no se oye: si no, el sonido se corta de golpe.
-  if(distancia2>distanciaDibujo2||distancia2>25**2&&(!fuera||distancia2>(q.emergencia?235:enMarcha?88:133)**2||rutaCorta||r.parado>5)&&!enVista(q.x,q.z,p)){
+  // Calle sin salida: tras un rato quieto se retira, para no dejar una fila eterna.
+  const atascado=!r.siguiente&&r.l-r.d<60&&r.parado>8&&!enVista(q.x,q.z,p)
+  const perdido=r.parado>55&&!enVista(q.x,q.z,p)&&distancia2>25**2
+  if(atascado||perdido||distancia2>distanciaDibujo2||distancia2>25**2&&(!fuera||distancia2>(q.emergencia?235:enMarcha?88:133)**2||rutaCorta||r.parado>5)&&!enVista(q.x,q.z,p)){
    if(fuera||q.pool)ocultar(q)
    else{devolver(q);repintar=true}
    indexarAuto(q,posicionAuto.get(q))
@@ -936,12 +967,17 @@ function simular(p,dt,vecinas){
    const salida=sobrepaso(q,r,p,r.d)
    if(salida){Object.assign(r,salida);tope=min(p.movilidad?.regular(q,r)??Infinity,4.65)}
   }
+  // Nudo en una esquina: todos se ceden el paso. Quien lleva más de un ciclo de semáforo quieto avanza
+  // despacio; el rojo, los peatones y pasoLibre siguen mandando, así que no se mete encima de nadie.
+  if(!marchaAtras&&r.parado>32+(r.orden%9))r.forzar=4
+  if(r.forzar>0){r.forzar-=dt;tope=max(tope,min(2.4,p.movilidad?.regular(q,r)??Infinity,max(0,(r.l-r.d-2)*1.1)))}
   if(r.orilla||r.arrimar)moverOrilla(q,r,p,dt)
   r.v=min(r.v+dt*(q.bus?2.9:q.emergencia?5:3.6+(r.orden%5)*.18),max(tope,r.v-dt*7.8))
   const d=marchaAtras?max(marchaAtras.d,r.d-dt*r.v):min(r.l-1,r.d+min(dt*r.v,q.hastaRojo??Infinity))
   const [x,z,a,h,capa,nivelRuta]=posicion(r,d)
   if(abs(d-r.d)<.00001||!pasoLibre(q,p,x,z,a,h)){
    r.v=0;r.parado+=dt;q.marcha=0
+   if(r.parado>40)r.forzar=0
    if(marchaAtras)r.reversa=null
   }else{
    q.subterraneo=capa;q.nivelRuta=nivelRuta
@@ -1011,3 +1047,5 @@ export function muestraLigera(q,d){
  q.X=x;q.Z=z;q.A=a
  return true
 }
+
+

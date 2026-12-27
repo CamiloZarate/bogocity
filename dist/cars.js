@@ -2075,6 +2075,12 @@ function ejecutarManiobra(q,p,dt,pintar){
 export function moveTraffic(dt,player,pintar=true){
  if(dt)indexarEstacionados(player)
  for(const q of traffic){
+  // Tras un choque, el conductor espera un momento y retoma su circuito si quedó cerca.
+  if(q.desplazado===true&&!q.exterior&&!q.tomado&&q!==player.seat&&q.salud>0&&!q.vxGolpe&&!q.vzGolpe&&(q.pausaChoque=(q.pausaChoque??0)+dt)>7){
+   posicionCircuito(q.r,q.t,poseCircuito)
+   if(Math.hypot(poseCircuito.x-q.x,poseCircuito.z-q.z)<1.8&&Math.cos(poseCircuito.a-q.a)>.8){q.desplazado=false;q.pausaChoque=0}
+   else q.pausaChoque=6
+  }
   if(q.exterior||q.desplazado===true||q.reincorporar||q.inactivo){
    q.maniobra=null;q.esperaCircuito=0
    if(q.exterior||q.desplazado===true||q.inactivo)continue

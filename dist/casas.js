@@ -38,7 +38,12 @@ export const CASAS=[
  {id:'punta',nombre:'Apartamento en Punta del Este',corto:'Apartamento de Punta del Este',lugar:'San Cristóbal · Calle 13 Sur',precio:700000,cupos:4,
   nota:'En las torres frente a la montaña, con cuatro cupos.',
   portero:{nombre:'Don Fabio',modelo:2,persona:'vigilante01',x:3115,z:11733.9},
-  garaje:{x:3111.3,z:11731.8,a:1.077,paso:6.4}}
+  garaje:{x:3111.3,z:11731.8,a:1.077,paso:6.4}},
+ // La de regalo: todos empiezan con ella. Un cupo lo ocupa el primer vehículo y queda otro.
+ {id:'regalo',nombre:'Tu primera casa en el Chicó',corto:'Primera casa',lugar:'Chicó · junto al Parque de la 93',precio:0,cupos:2,regalo:true,
+  nota:'Regalo de bienvenida, con garaje para una moto y un carro.',
+  portero:{nombre:'Don Pacho',modelo:2,persona:'vigilante01',x:6.8,z:-86},
+  garaje:{x:2.2,z:-95,a:0,paso:6.4}}
 ]
 const CLAVE='bogotown.casas',AZUL=0x4cc9f0,TONO='#4cc9f0',VENTA='#9fb3bd'
 const casaDe=id=>CASAS.find(c=>c.id===id)
@@ -49,7 +54,7 @@ export function cupo(casa,i){
 function leer(){
  let d={}
  try{d=JSON.parse(localStorage.getItem(CLAVE))||{}}catch{}
- const propias=(Array.isArray(d.propias)?d.propias:[]).filter(casaDe),garajes={}
+ const propias=['regalo',...(Array.isArray(d.propias)?d.propias:[]).filter(id=>id!=='regalo'&&casaDe(id))],garajes={}
  for(const c of CASAS){
   const g=Array.isArray(d.garajes?.[c.id])?d.garajes[c.id]:[]
   garajes[c.id]=Array.from({length:c.cupos},(_,i)=>{
@@ -244,7 +249,7 @@ export function casas({hud,say,gente,liberar,p,auto,curar,alPagar,parqueo,mundo,
  const vivos=new Map()
  let reloj=0
  // El deportivo no tiene pintura propia: se guarda sin color.
- const guardable=c=>c&&!c.avion&&!c.ride&&!c.tm&&!c.bus&&c.obj&&(c.sport||c.pintura?.color)
+ const guardable=c=>c&&!c.venta&&!c.avion&&!c.ride&&!c.tm&&!c.bus&&c.obj&&(c.sport||c.pintura?.color)
  const propioDeLaCalle=c=>cars.includes(c)&&!c.pool
  function registro(c){
   return {placa:c.num,especial:!!c.especial,real:c.real||null,perfil:c.perfilGeometria??-1,familia:c.id,color:c.pintura?.color?c.pintura.color.getHex():null,sport:!!c.sport,taxi:!!c.taxi,salud:Math.round(c.salud??100)}
@@ -320,7 +325,8 @@ export function casas({hud,say,gente,liberar,p,auto,curar,alPagar,parqueo,mundo,
    for(let i=0;i<casa.cupos;i++){
     const L=cupo(casa,i),dd=hypot(usado.x-L.x,usado.z-L.z)
     if(dd<9)cerca=true
-    if(!lista[i]&&dd<distancia){mejor=i;distancia=dd}
+    // El primer cupo de la de regalo es del primer vehículo.
+    if(!lista[i]&&!(casa.regalo&&!i)&&dd<distancia){mejor=i;distancia=dd}
    }
    if(!cerca)continue
    if(mejor<0||libres(casa)<1){say(tr('Garaje lleno: saca un carro o libera un cupo en la portería'));continue}
@@ -334,7 +340,7 @@ export function casas({hud,say,gente,liberar,p,auto,curar,alPagar,parqueo,mundo,
 
  // ---- Cupos ----
  const comprados=id=>Object.values(estado.vehiculos).filter(v=>v===id).length
- const libres=c=>c.cupos-estado.garajes[c.id].filter(Boolean).length-comprados(c.id)
+ const libres=c=>c.cupos-estado.garajes[c.id].filter(Boolean).length-comprados(c.id)-(c.regalo?1:0)
  // Primero la casa donde se vive; después, cualquiera con espacio.
  const hueco=()=>[casaDe(estado.ultima),...CASAS].find(c=>c&&propia(c)&&libres(c)>0)||null
  function alojar(nombre){
@@ -387,7 +393,7 @@ export function casas({hud,say,gente,liberar,p,auto,curar,alPagar,parqueo,mundo,
   if(subir){const q=actual;subir.onclick=()=>entrar(q)}
   enlazar(c)
  }
- const filasGaraje=(c,lista)=>lista.map((r,i)=>`<div class="fila"><div><b>${tr('Cupo {n}',{n:i+1})}</b><small>${r?tr('{carro} · al {n} %',{carro:nombreAuto(r),n:r.salud??100}):tr('Libre: parquea un carro al frente y bájate')}</small></div><span></span>
+ const filasGaraje=(c,lista)=>lista.map((r,i)=>c.regalo&&!i?`<div class="fila"><div><b>${tr('Cupo {n}',{n:1})}</b><small>${tr('Tu primer vehículo')}</small></div></div>`:`<div class="fila"><div><b>${tr('Cupo {n}',{n:i+1})}</b><small>${r?tr('{carro} · al {n} %',{carro:nombreAuto(r),n:r.salud??100}):tr('Libre: parquea un carro al frente y bájate')}</small></div><span></span>
    <button class="suave" data-cupo="${i}" ${r?'':'disabled'}>${tr('Liberar')}</button></div>`).join('')
  function filasRopa(){
   return PINTAS.map(q=>{
@@ -431,6 +437,14 @@ export function casas({hud,say,gente,liberar,p,auto,curar,alPagar,parqueo,mundo,
  return {
   estacionar(c){revisar(c)},
   hueco,alojar,quitar,
+  // Dónde se guarda un vehículo comprado (null: no tiene cupo).
+  sitio(nombre){
+   repartir()
+   const c=casaDe(estado.vehiculos[nombre])
+   if(!c)return null
+   const i=Object.keys(estado.vehiculos).filter(n=>estado.vehiculos[n]===c.id).indexOf(nombre)
+   return cupo(c,c.cupos-1-i)
+  },
   cupos(){
    repartir()
    const mias=CASAS.filter(propia)
@@ -460,6 +474,11 @@ export function casas({hud,say,gente,liberar,p,auto,curar,alPagar,parqueo,mundo,
   get ocupado(){return !!modo||cambiando},
   get tiene(){return estado.propias.length>0},
   llegada:llegadaCasa,
+  // Primera opción de la lista de lugares del mapa.
+  enLista(){
+   const c=casaDe(estado.ultima),P=c&&puertaDe(c)
+   return P?[tr('Tu casa'),tr(c.lugar),P.x,P.z,P.a,.09]:null
+  },
   mini(map,p,scale){for(const q of porteros)if(propia(q.casa)||Math.hypot(q.x-p.x,q.z-p.z)<600)puntoMini(map,p,q.x,q.z,scale,propia(q.casa)?TONO:VENTA)},
   puntos:()=>porteros.map(q=>({x:q.x,z:q.z,nombre:propia(q.casa)?tr('Tu casa'):tr('Casa en venta'),color:propia(q.casa)?TONO:VENTA})),
   // Para pruebas

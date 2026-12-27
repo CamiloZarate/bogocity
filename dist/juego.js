@@ -67,7 +67,7 @@ import {leerLugar,anotar} from './lugar.js'
 import {reclamo} from './reclamo.js'
 import {ropero,personaDe} from './ropero.js'
 import {ropa} from './ropa.js'
-import {casas,llegadaCasa,puertaVisita} from './casas.js'
+import {casas,llegadaCasa,puertaVisita,cupo,CASAS} from './casas.js'
 import {salud} from './salud.js'
 import {multijugador} from './multijugador.js'
 import {enemigos} from './enemigos.js'
@@ -380,7 +380,13 @@ function ofrecerAuto(){
 const llegada=aparicion({calle:(x,z)=>calleCercana(x,z)[0],eje:ejeCercano,bloqueado:(x,z,r)=>blocked(x,z,r,null,true),
  cabe:(x,z,a)=>!cabeAuto(x,z,a,cars[0],0)})
 // El vehículo que se escogió al empezar espera junto a quien juega.
-function traerCupe(q=llegada.cupe(p.x,p.z)){
+// El primer vehículo duerme en el primer cupo de la casa de regalo.
+const EN_CASA=cupo(CASAS.find(c=>c.regalo),0)
+// Sus dos cupos quedan libres: los carros que venían parqueados ahí se retiran.
+for(const q of cars)if(!q.venta&&Math.abs(q.x-EN_CASA.x)<2.5&&q.z<EN_CASA.z+4&&q.z>EN_CASA.z-11){
+ Object.assign(q,{oculto:true,x:1e5,z:1e5});q.obj.visible=false
+}
+function traerCupe(q=Math.hypot(EN_CASA.x-p.x,EN_CASA.z-p.z)<60?EN_CASA:llegada.cupe(p.x,p.z)){
  const tipo=elegido()
  if(!q||!tipo)return false
  if(tipo==='moto'){
@@ -476,8 +482,8 @@ function sonidoInicial(e){
 for(const evento of ['pointerdown','pointerup','keydown'])addEventListener(evento,sonidoInicial,true)
 function stop(){jugador?.detener();joy.soltar();keys={};fwd=right=0;stick=null;raton?.soltar();$('#stick').style.transform='none';document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))}
 let viajando=false
-const tercera=opciones.get('camara')==='3'||opciones.get('camara')!=='1'&&
- (!inicio||zonaInicial||enCasa||paradasUrbanas.some(([clave])=>clave===remota)||paradasNorte.some(([clave])=>clave===remota)||remota==='bonnaventto'||['superficie94','salida94','puente94','panorama','quebrada','virrey','deprimido94','viaducto','pasarela','transmilenio','glorieta','paso94','diagonal92','estacion100'].includes(remota))
+// Siempre en tercera persona, también al retomar; ?camara=1 pide la primera.
+const tercera=opciones.get('camara')!=='1'
 const desgasteAutos=desgaste(T,scene)
 // Mantener un solo blanco por acción, incluidos los jugadores de la sala.
 function contacto(x,y,z,tx,ty,tz,r=0){
@@ -565,7 +571,7 @@ const ley=policia({T,scene,p,altura,say,hud:$('#hud'),salud:jugadorSalud,enemigo
 const mision=misiones({T,scene,p,altura,say,hud:$('#hud'),gente,alCompletar:id=>{uso.encargo(id);celular.conducta(3)}})
 const camello=trabajos({T,scene,p,altura,say,hud:$('#hud'),gente,paradas:paradasCiudad,ocupado:()=>mision.activa,buscado:()=>ley.estrellas,alPagar:()=>celular.conducta(2),alEntregar:d=>celular.entrega(d),alEmpezar:()=>celular.buscando()})
 const red=multijugador({T,scene,p,altura,piso,say,hud:$('#hud'),salud:jugadorSalud,sonar:(id,pos)=>{ruidos.disparo(id,pos);alarma(pos.x,pos.z)},liberar:stop,
- ir:(x,z,a,nombre)=>paused||hogar.ocupado||jugadorSalud.muerto||mision.activa?say(tr('Termina lo que estás haciendo para ir')):viajar(x,z,a,.13,nombre)})
+ ir:(x,z,a,nombre)=>{celular.cerrar();if(paused||hogar.ocupado||jugadorSalud.muerto||mision.activa)say(tr('Termina lo que estás haciendo para ir'));else viajar(x,z,a,.13,nombre)}})
 const mecanica=taller({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),auto:()=>ultimoAuto,reparar:c=>desgasteAutos.reparar(c),ley,alPagar:()=>ruidos.compra()})
 let ultimoAuto=null
 // Con una misión o un turno en marcha el mapa solo muestra lo de ese encargo.
@@ -589,7 +595,7 @@ const jugador=accion({T,scene,camera,p,contacto,altura,bloqueo:blocked,piso,say,
 const vestuario=ropa({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),vestir:id=>jugador.vestir(id),alComprar:()=>ruidos.compra()})
 // Los cajeros quedan junto a los almacenes de ropa y las armerías.
 const cajeros=()=>[...vestuario.puntos(),...tienda.puntos()].map(q=>({x:q.x,z:q.z,nombre:q.nombre,color:'#3ddc84'}))
-const celular=banco({say,p,estrellas:()=>ley.estrellas,activo:()=>!paused,curar:n=>jugadorSalud.curar(n),cajeros,trabajo:camello,
+const celular=banco({say,p,estrellas:()=>ley.estrellas,activo:()=>!paused,curar:n=>jugadorSalud.curar(n),cajeros,trabajo:camello,salas:red,historia:mision,
  marcar:(nombre,x,z)=>navegacion.marcar(nombre,x,z),liberar:()=>raton?.soltar(),alPagar:()=>ruidos.compra()})
 const reclamos=reclamo({hud:$('#hud'),say,pausar:estado=>{paused=estado;stop();sincronizarAudio()},liberar:()=>raton?.soltar(),conducta:n=>celular.conducta(n)})
 if(!vuelo)elegirPrimero({hud:$('#hud'),liberar:()=>raton?.soltar(),alElegir:()=>traerCupe()})
@@ -686,7 +692,8 @@ const navegacion=mapa(p,estado=>{
 },(x,z,...mas)=>{uso.viaje(x,z);return viajar(x,z,...mas)},paradasCiudad,()=>enEncargo()?[...puestosMapa(),...(mision.activa?mision.puntos():[]),...camello.puntos(),...red.puntos()]:[...puestosMapa(),...mision.puntos(),...cajeros().map(q=>({...q,nombre:tr('Cajero')})),...tienda.puntos(),...garaje.puntos(),...mecanica.puntos(),...vestuario.puntos(),...hogar.puntos(),...camello.puntos(),...red.puntos()],()=>[prediosChico,...ciudad.vecinas(p.x,p.z,600)],{
  puntos:()=>rutaGps.puntos,
  pedir:()=>rutaGps.actualizar(p,metaRuta())
-},()=>mision.lista())
+},()=>mision.lista(),()=>hogar.enLista())
+if(opciones.has('sala'))celular.abrirSalas()
 // De desarrollo: sólo con ?pruebas=1 salen en el menú y responden las teclas I, L y T.
 const pruebas=opciones.get('pruebas')==='1'
 const herramienta=()=>{const b=document.createElement('button');b.className='wide';if(pruebas)$('#graficos').append(b);return b}
@@ -1347,7 +1354,7 @@ function tick(now){
    else if(comida&&(jugadorSalud.vida<100||!cerca))informar('#action span',tr('Comprar {comida} · {precio}',{comida:tr(comida.nombre),precio:pesos(comida.precio)}))
    else if(cerca){
     const quitar=!cerca.ride?'Quitar carro':cerca.tipo==='bike'?'Quitar bicicleta':'Quitar moto'
-    informar('#action span',cerca.avion?tr('Subir a la avioneta'):cerca.tm?tr('Manejar TransMilenio'):cerca.bus?tr(cerca.bus.servicio==='intermunicipal'?'Manejar bus intermunicipal':'Manejar SITP'):ocupado(cerca)?tr(quitar):cerca.ride?tr('Subir a {modelo}',{modelo:tr(cerca.modelo)}):tr('Subir al carro'))
+    informar('#action span',cerca.enVenta?tr('Moto en venta: habla con el vendedor'):cerca.avion?tr('Subir a la avioneta'):cerca.tm?tr('Manejar TransMilenio'):cerca.bus?tr(cerca.bus.servicio==='intermunicipal'?'Manejar bus intermunicipal':'Manejar SITP'):ocupado(cerca)?tr(quitar):cerca.ride?tr('Subir a {modelo}',{modelo:tr(cerca.modelo)}):tr('Subir al carro'))
    }
    if(p.seat){
     const estado=p.seat.salud??100
@@ -1410,9 +1417,35 @@ function anotarLugar(){
  anotar(p,s?garaje.nombreDe(s)??(s.ride?'moto':'carro'):null)
 }
 setInterval(anotarLugar,4000)
+// Al tomar un vehículo propio, los demás quedan guardados en la casa.
+let montado=null
+const esPropio=q=>q&&(q.venta==='primero'||!!garaje.nombreDe(q)||q===p.movilidad.monturas.find(m=>m.id===4)&&elegido()==='moto')
+function guardarVehiculos(){
+ let movidos=0
+ const lejos=(q,L)=>Math.hypot(q.x-L.x,q.z-L.z)>8
+ const primero=elegido()==='moto'?p.movilidad.monturas.find(m=>m.id===4):cars.find(c=>c.venta==='primero')
+ if(primero&&primero!==p.seat&&!primero.oculto&&lejos(primero,EN_CASA)&&traerCupe(EN_CASA))movidos++
+ for(const {nombre} of garaje.tuyos()){
+  const q=garaje.vehiculo(nombre),L=hogar.sitio(nombre)
+  if(q&&q!==p.seat&&L&&lejos(q,L)&&garaje.sacar(nombre,L))movidos++
+ }
+ return movidos
+}
+setInterval(()=>{
+ if(p.seat===montado)return
+ montado=p.seat
+ if(esPropio(montado)&&guardarVehiculos())say(tr('Tu otro vehículo quedó guardado en tu casa'))
+},1000)
 addEventListener('antesDeGuardar',anotarLugar)
+// El día pasa solo: media hora de juego cada 30 s, y de noche al doble (un día completo en 18 min).
+if(!opciones.has('hora')&&!navigator.webdriver)setInterval(()=>{
+ if(paused||viajando||document.hidden||!cargaInicial.hidden||hogar.adentro)return
+ horaControl.value=(horaLocal+(horaLocal>=18||horaLocal<6?1:.5))%24
+ aplicarHora()
+},30000)
 await prepararInicio()
 retomar()
+guardarVehiculos()
 let precalentado=null,arranque=performance.now(),estables=0,programas=-1,cuadrosInicio=0
 then=arranque
 tick(arranque)

@@ -33,7 +33,8 @@ const carro=()=>({...p,real:'swift',perfilGeometria:0,salud:63,obj:{visible:true
 const crear=()=>casas({p,hud:{appendChild(){}},say(){},gente:{crear:q=>q},
  parqueo:{prestar(q){assert.equal(q.modelo,'swift');return {...carro(),salud:100}}}})
 datos.set('bogotown.casas','{"propias":true,"garajes":1}')
-assert.equal(crear().tiene,false)
+// Con datos dañados sólo queda la casa de regalo, y no tiene cupo para más de un carro.
+assert.deepEqual(crear().estado().propias,['regalo'])
 datos.set('bogotown.casas','{"propias":["chico"]}')
 const casa1=crear(),original=carro()
 casa1.estacionar({...original,avion:true})

@@ -22,7 +22,7 @@ class Elemento extends EventTarget{
   return this.partes.get(k)
  }
 }
-const opciones=new Map()
+const opciones=new Map([['bogotown.misiones',JSON.stringify({postales:['parque93','virrey','torre90','calle100','unilago','terrazas','alameda','museo','sigma','americas','punta','andino','gimnasio','monserrate','mirador','peaje','suba','usaquen','centro','aeropuerto','bolivar','santafe','campin','chapinero','portal80','corabastos','biblioteca','portalnorte','restrepo','colina']})]])
 globalThis.document={createElement:()=>new Elemento(),head:new Elemento(),body:new Elemento()}
 globalThis.location={search:'?sala=grupo%22%3E%3Cprueba%3E'}
 globalThis.localStorage={getItem:k=>opciones.get(k),setItem:(k,v)=>opciones.set(k,v)}
@@ -44,6 +44,7 @@ try{
  await copyFile(new URL('impactos.js',raiz),join(tmp,'impactos.js'))
  for(const f of ['leyendas.js','telefono.js'])await copyFile(new URL(f,raiz),join(tmp,f))
  // multijugador toma de enemigos.js la persona de cada jugador y la caída.
+ await writeFile(join(tmp,'nube.js'),"export const perfil=()=>({nombre:'Prueba'})")
  await writeFile(join(tmp,'control.js'),'export const blocked=()=>false')
  await writeFile(join(tmp,'cars.js'),'export const traffic=[],cars=[]')
  // personajes.js pone a cada uno sobre el andén o la calzada (sueloDePie) y lo
@@ -135,19 +136,24 @@ try{
  const pedidas=new Set(gente.lista.map(q=>q.persona).filter(Boolean))
  assert.ok(pedidas.size>=10)
  for(const n of pedidas)await access(new URL('calle/'+n+'.bin',raiz))
- assert.equal(m.puntos().length,24)
+ // Modo historia: sólo están abiertos los siete encargos del primer capítulo.
+ assert.equal(m.puntos().length,7)
+ assert.equal(m.historia().capitulo,1)
+ assert.deepEqual([m.historia().total,m.historia().totalPostales],[70,30])
  aceptar(encargos[1]);p.seat={salud:100};m.actualizar(.1,1);m.actualizar(76,2)
- assert.equal(m.puntos().length,24);assert.equal(arsenal.plata,0)
+ assert.equal(m.puntos().length,7);assert.equal(arsenal.plata,0)
  aceptar(encargos.find(q=>q.m.id==='tinto'));m.choque(5)
- assert.equal(m.puntos().length,24)
+ assert.equal(m.puntos().length,7)
  let esperado=0
- for(const q of encargos){
-  assert.ok(q.activo(),q.m.id)
+ // Dos vueltas: cada personaje tiene dos encargos.
+ for(let n=0;n<70;n++){
+  const q=encargos.find(q=>q.activo())
+  const encargo=q.m
   aceptar(q)
-  for(const paso of q.m.pasos){
+  for(const paso of encargo.pasos){
    if(paso.tipo==='carro'){
     traffic.splice(0,traffic.length,{x:p.x+25,z:p.z,obj:{visible:true}})
-    p.seat={salud:q.m.id==='abuela'?50:100}
+    p.seat={salud:encargo.id==='abuela'?50:100}
    }else if(paso.tipo==='seguir'){
     m.actualizar(paso.duracion-1,30);assert.equal(arsenal.plata,esperado)
     m.actualizar(1,31);continue
@@ -162,10 +168,21 @@ try{
    }
    m.actualizar(.1,30)
   }
-  esperado+=q.m.id==='abuela'?15400:q.m.pago
-  assert.equal(arsenal.plata,esperado,q.m.id)
+  esperado+=encargo.id==='abuela'?15400:encargo.pago
+  assert.equal(arsenal.plata,esperado,encargo.id)
  }
  assert.equal(m.puntos().length,24)
+ assert.equal(m.historia().porcentaje,100)
+ {
+  // Una postal nueva se paga una sola vez y sube el porcentaje.
+  opciones.set('bogotown.misiones','{}')
+  const otra=misiones({...ctx,gente})
+  const antes=arsenal.plata
+  Object.assign(p,{seat:null,x:94.9,z:432.1});otra.actualizar(.1,1);otra.actualizar(.1,2)
+  assert.equal(arsenal.plata,antes+8000)
+  assert.equal(otra.historia().postales,1)
+  assert.equal(otra.historia().porcentaje,1)
+ }
  console.log('Todos los encargos, salud, pagos, chat y minimapa de la sala')
  {
   const p={x:0,y:1,z:0}

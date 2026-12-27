@@ -35,7 +35,20 @@ const LUGARES={
  mirador:{x:2608.7,z:-1181.2,nombre:'el mirador de La Calera'},
  peaje:{x:4823.3,z:-829.9,nombre:'el peaje de Los Patios'},
  suba:{x:-6672.5,z:-2144.5,nombre:'Suba, en la Calle 127'},
- usaquen:{x:283.5,z:-3484,nombre:'la Calle 127 en Usaquén'}
+ usaquen:{x:283.5,z:-3484,nombre:'la Calle 127 en Usaquén'},
+ // Puntos de llegada del plano (urbana.js).
+ centro:{x:1758.1,z:8908.6,nombre:'la Plaza de Bolívar'},
+ aeropuerto:{x:-9852.5,z:2501.8,nombre:'el aeropuerto El Dorado'},
+ bolivar:{x:-2645,z:3963.2,nombre:'el Parque Simón Bolívar'},
+ santafe:{x:1512.7,z:6882.2,nombre:'el Museo Nacional'},
+ campin:{x:-967.7,z:4380.6,nombre:'El Campín'},
+ chapinero:{x:400.3,z:3342.4,nombre:'la Plaza de Lourdes'},
+ portal80:{x:-7512.9,z:-210.8,nombre:'el Portal de la 80'},
+ corabastos:{x:-7893.3,z:10246.7,nombre:'Corabastos'},
+ biblioteca:{x:-2619.2,z:3732.2,nombre:'la biblioteca Virgilio Barco'},
+ portalnorte:{x:-3296.4,z:-7902.6,nombre:'el Portal del Norte'},
+ restrepo:{x:-90.9,z:11470.1,nombre:'el Restrepo'},
+ colina:{x:-4244,z:-5026.3,nombre:'Colina Campestre'}
 }
 const ir=(lugar,extra={})=>({tipo:'ir',lugar,...extra})
 const carro=()=>({tipo:'carro'})
@@ -141,6 +154,169 @@ const MISIONES=[
   frase:'Hay que llevar este cuadro al Gimnasio Moderno. Vale más que los dos juntos: ni un raspón.',
   pasos:[carro(),ir('gimnasio',{texto:'Lleva el cuadro sin chocar'})]}
 ]
+// Segundos encargos: el mismo personaje los ofrece cuando ya se hizo el primero.
+function segundo(nombre,m){return {...m,personaje:MISIONES.find(q=>q.personaje.nombre===nombre).personaje}}
+MISIONES.push(segundo('Don Hernando',{id:'arbol2',titulo:'La foto del árbol',pago:20000,
+  frase:'Ahora tráigame una foto desde la alameda, que mi señora no me cree.',
+  pasos:[ir('alameda',{aPie:true,texto:'Llega a pie a la alameda'})]})
+ ,segundo('Valentina',{id:'flores',titulo:'Flores para la cita',pago:30000,limite:150,
+  frase:'¡Se me olvidaron las flores! Lléveme al Andino antes de que cierren.',
+  pasos:[carro(),ir('andino',{texto:'Llega al Andino'})]})
+ ,segundo('Doña Gloria',{id:'empanadas',titulo:'Pedido de empanadas',pago:28000,domicilio:true,limite:200,
+  frase:'Cincuenta empanadas para el Gimnasio Moderno. ¡Que no lleguen frías!',
+  pasos:[carro(),ir('gimnasio',{texto:'Entrega las empanadas'})]})
+ ,segundo('Doctor Ramírez',{id:'firma',titulo:'La segunda firma',pago:45000,limite:220,
+  frase:'Falta una firma en el edificio Sigma y después a mi oficina de la 93.',
+  pasos:[carro(),ir('sigma',{texto:'Recoge la firma en el Sigma'}),ir('oficina93',{texto:'Lleva los papeles a la 93'})]})
+ ,segundo('Catalina',{id:'norte2',titulo:'Hasta Usaquén',pago:60000,limite:300,
+  frase:'Ya vi que maneja. A ver si llega a Usaquén en cinco minutos.',
+  pasos:[carro(),ir('usaquen',{texto:'Llega a la Calle 127'})]})
+ ,segundo('Andrés',{id:'tinto2',titulo:'Tintos para la junta',pago:40000,sinChoques:true,limite:180,
+  frase:'Ahora son doce tintos para la junta en el Sigma. Sin un solo golpe.',
+  pasos:[carro(),ir('sigma',{texto:'Lleva los tintos sin chocar'})]})
+ ,segundo('Doña Inés',{id:'nietos',titulo:'Onces con los nietos',pago:55000,domicilio:true,sinChoques:true,limite:240,
+  frase:'Mis nietos me esperan en el Museo del Chicó. Despacito, mijito.',
+  pasos:[carro(),ir('museo',{texto:'Lleva a Doña Inés al museo'})]})
+ ,segundo('El Flaco',{id:'piques2',titulo:'La revancha',pago:90000,limite:180,
+  frase:'Me ganó de suerte. Unilago, Virrey y Calle 100 en tres minutos.',
+  pasos:[carro(),{tipo:'varios',lugares:['unilago','virrey','calle100'],texto:'Pasa por los 3 puntos'}]})
+ ,segundo('Lucho',{id:'mensajero2',titulo:'Navidad en la mensajería',pago:70000,limite:300,
+  frase:'Cuatro regalos: el parque, las terrazas, el Andino y Unilago. ¡Corra!',
+  pasos:[carro(),{tipo:'varios',lugares:['parque93','terrazas','andino','unilago'],texto:'Entrega los 4 regalos'}]})
+ ,segundo('Detective Rojas',{id:'vigilancia2',titulo:'Segunda vigilancia',pago:65000,
+  frase:'El mismo sospechoso cambió de carro. Sígalo dos minutos.',
+  pasos:[carro(),{tipo:'seguir',duracion:120,texto:'Sigue al carro marcado sin acercarte mucho'}]})
+ ,segundo('Doña Marta',{id:'nevera',titulo:'La nevera nueva',pago:80000,sinChoques:true,limite:240,
+  frase:'La nevera quedó en Plaza de las Américas. Tráigala a la Plazuela sin golpes.',
+  pasos:[carro(),ir('americas',{texto:'Recoge la nevera en Plaza de las Américas'}),ir('plazuela',{texto:'Llévala a la Plazuela sin chocar'})]})
+ ,segundo('Don Álvaro',{id:'recibo2',titulo:'El otro recibo',pago:50000,
+  frase:'Ay, mijo, era otro recibo. Vaya y vuelva a pie.',
+  pasos:[ir('americas',{aPie:true,texto:'Paga en Plaza de las Américas'}),ir('plazuela',{aPie:true,texto:'Regresa a pie a la Plazuela'})]})
+ ,segundo('Yesid',{id:'largo2',titulo:'Pedido hasta Suba',pago:180000,domicilio:true,limite:1100,
+  frase:'Un pedido gigante para Suba. Es el viaje de la semana.',
+  pasos:[carro(),ir('suba',{texto:'Entrega el pedido en Suba'})]})
+ ,segundo('Sargento Ruiz',{id:'patrulla',titulo:'Ronda por el sur',pago:70000,limite:200,
+  frase:'Dese una ronda: Américas y la Plazuela, y vuelve a contarme.',
+  pasos:[carro(),{tipo:'varios',lugares:['americas','plazuela'],texto:'Haz la ronda'}]})
+ ,segundo('Paola',{id:'teleferico2',titulo:'Los primos quieren más',pago:130000,domicilio:true,limite:900,
+  frase:'Ahora quieren ver La Calera. ¿Los lleva?',
+  pasos:[carro(),ir('mirador',{texto:'Sube al mirador de La Calera'})]})
+ ,segundo('Don Ramiro',{id:'negocio',titulo:'Surtido del negocio',pago:140000,limite:1200,
+  frase:'El surtido está en Unilago y lo necesito en Punta del Este.',
+  pasos:[carro(),ir('unilago',{texto:'Recoge el surtido en Unilago'}),ir('punta',{texto:'Llévalo a Punta del Este'})]})
+ ,segundo('Camila',{id:'noche',titulo:'Cena en la 93',pago:60000,limite:360,
+  frase:'Se acabó el atardecer. Ahora lléveme a las terrazas de la 93.',
+  pasos:[carro(),ir('terrazas',{texto:'Llega a las terrazas'})]})
+ ,segundo('Don Efraín',{id:'peaje2',titulo:'Vuelta del peaje',pago:65000,limite:300,
+  frase:'El compadre quedó debiendo. Vaya al Parque de la 93 por el resto.',
+  pasos:[carro(),ir('parque93',{texto:'Lleva la plata al parque'})]})
+ ,segundo('Don Jairo',{id:'ronda2',titulo:'Cobros grandes',pago:120000,limite:360,
+  frase:'Hoy toca la Calle 100, Unilago, el Sigma y la Torre de la 90.',
+  pasos:[carro(),{tipo:'varios',lugares:['calle100','unilago','sigma','torre90'],texto:'Haz los 4 cobros'}]})
+ ,segundo('Doña Lucía',{id:'grado',titulo:'La fiesta del grado',pago:150000,sinChoques:true,limite:1100,
+  frase:'Se quedó la torta en el Andino. Llévela a Suba sin desbaratarla.',
+  pasos:[carro(),ir('andino',{texto:'Recoge la torta en el Andino'}),ir('suba',{texto:'Lleva la torta a Suba sin chocar'})]})
+ ,segundo('La Mona',{id:'vueltas2',titulo:'Vuelta grande',pago:160000,limite:380,
+  frase:'Si es tan bueno: Andino, Calle 100 y Usaquén, contra reloj.',
+  pasos:[carro(),ir('andino',{texto:'Anillo 1: el Andino'}),ir('calle100',{texto:'Anillo 2: Calle 100'}),ir('usaquen',{texto:'Meta: Usaquén'})]})
+ ,segundo('Mister Jones',{id:'turista2',titulo:'Tour por el parque',pago:55000,limite:240,
+  frase:'Very good! Now the museum and El Virrey, please.',
+  pasos:[carro(),{tipo:'varios',lugares:['museo','virrey'],texto:'Muestra los 2 sitios'}]})
+ ,segundo('Doña Nubia',{id:'droga2',titulo:'La fórmula del médico',pago:50000,limite:300,
+  frase:'Falta la fórmula: está en la Calle 100. Recójala y tráigala a la Torre de la 90.',
+  pasos:[carro(),ir('calle100',{texto:'Recoge la fórmula'}),ir('torre90',{texto:'Entrégala en la Torre de la 90'})]})
+ ,segundo('Profesora Elena',{id:'museo2',titulo:'La estatua',pago:110000,sinChoques:true,limite:300,
+  frase:'Ahora una estatua al Sigma. Pesa y es frágil: ni un golpe.',
+  pasos:[carro(),ir('sigma',{texto:'Lleva la estatua sin chocar'})]}))
+// Terceros encargos: los que cierran la historia y llevan por toda la ciudad.
+const tercero=segundo
+MISIONES.push(tercero('Don Hernando',{id:'paseo3',titulo:'El árbol de la Plaza de Bolívar',pago:160000,
+  frase:'Ya vi el árbol de la 93. Ahora quiero saber cómo quedó el de la Plaza de Bolívar.',
+  pasos:[carro(),ir('centro',{texto:'Llega a la Plaza de Bolívar'})]})
+ ,tercero('Valentina',{id:'aeropuerto',titulo:'El vuelo de Valentina',pago:180000,domicilio:true,
+  frase:'¡Mi vuelo sale ya! Lléveme al Dorado y le pago lo que sea.',
+  pasos:[carro(),ir('aeropuerto',{texto:'Lleva a Valentina al aeropuerto'})]})
+ ,tercero('Doña Gloria',{id:'lechona',titulo:'Lechona para el estadio',pago:90000,domicilio:true,
+  frase:'Hay partido en El Campín y me pidieron lechona. Que llegue entera.',
+  pasos:[carro(),ir('campin',{texto:'Entrega la lechona en El Campín'})]})
+ ,tercero('Doctor Ramírez',{id:'juzgado',titulo:'Papeles al centro',pago:170000,
+  frase:'Este expediente va para el centro y no puede esperar a mañana.',
+  pasos:[carro(),ir('centro',{texto:'Entrega el expediente en el centro'})]})
+ ,tercero('Catalina',{id:'biblioteca',titulo:'Libros atrasados',pago:95000,
+  frase:'Debo tres libros en la Virgilio Barco. ¿Me salva de la multa?',
+  pasos:[carro(),ir('biblioteca',{texto:'Devuelve los libros en la biblioteca'})]})
+ ,tercero('Andrés',{id:'tinto3',titulo:'Tintos hasta Chapinero',pago:85000,sinChoques:true,
+  frase:'El jefe se mudó a Chapinero y sigue queriendo su tinto. Sin totazos.',
+  pasos:[carro(),ir('chapinero',{texto:'Lleva el tinto a la Plaza de Lourdes sin chocar'})]})
+ ,tercero('Doña Inés',{id:'promesa',titulo:'La promesa de Doña Inés',pago:140000,domicilio:true,sinChoques:true,
+  frase:'Prometí subir a Monserrate este año. Lléveme al teleférico, con cuidadito.',
+  pasos:[carro(),ir('monserrate',{texto:'Lleva a Doña Inés al teleférico'})]})
+ ,tercero('El Flaco',{id:'piques3',titulo:'El gran premio',pago:220000,limite:600,
+  frase:'La última: Parque Simón Bolívar, El Campín y Chapinero. Todo de una.',
+  pasos:[carro(),ir('bolivar',{texto:'Anillo 1: Simón Bolívar'}),ir('campin',{texto:'Anillo 2: El Campín'}),ir('chapinero',{texto:'Meta: Plaza de Lourdes'})]})
+ ,tercero('Lucho',{id:'mensajero3',titulo:'La mensajería crece',pago:200000,
+  frase:'Abrimos sede en el norte. Lleve paquetes al Portal del Norte y a Colina.',
+  pasos:[carro(),ir('portalnorte',{texto:'Entrega en el Portal del Norte'}),ir('colina',{texto:'Entrega en Colina Campestre'})]})
+ ,tercero('Detective Rojas',{id:'vigilancia3',titulo:'El cierre del caso',pago:120000,
+  frase:'Última vigilancia. Sígalo sin que lo note y cerramos el caso.',
+  pasos:[carro(),{tipo:'seguir',duracion:150,texto:'Sigue al carro marcado sin acercarte mucho'}]})
+ ,tercero('Doña Marta',{id:'surtido2',titulo:'Compras en Corabastos',pago:80000,
+  frase:'Vaya a Corabastos por el mercado y me lo trae a la Plazuela.',
+  pasos:[carro(),ir('corabastos',{texto:'Recoge el mercado en Corabastos'}),ir('plazuela',{texto:'Llévalo a la Plazuela'})]})
+ ,tercero('Don Álvaro',{id:'museonacional',titulo:'Tarde de museo',pago:190000,domicilio:true,
+  frase:'Nunca he ido al Museo Nacional. Hoy es el día, mijo.',
+  pasos:[carro(),ir('santafe',{texto:'Lleva a Don Álvaro al Museo Nacional'})]})
+ ,tercero('Yesid',{id:'portal80',titulo:'Encomienda a la 80',pago:210000,domicilio:true,
+  frase:'Una encomienda para el Portal de la 80. Larga, pero paga.',
+  pasos:[carro(),ir('portal80',{texto:'Entrega en el Portal de la 80'})]})
+ ,tercero('Sargento Ruiz',{id:'refuerzo',titulo:'Refuerzo en el centro',pago:200000,limite:1200,
+  frase:'Me piden apoyo en la Plaza de Bolívar. Lléveme sin demoras.',
+  pasos:[carro(),ir('centro',{texto:'Lleva al sargento a la Plaza de Bolívar'})]})
+ ,tercero('Paola',{id:'aeropuerto2',titulo:'Se van los primos',pago:190000,domicilio:true,
+  frase:'Los primos ya se devuelven. ¿Los deja en el aeropuerto?',
+  pasos:[carro(),ir('aeropuerto',{texto:'Deja a los primos en el aeropuerto'})]})
+ ,tercero('Don Ramiro',{id:'plaza',titulo:'Fruta de la plaza',pago:150000,
+  frase:'La buena fruta está en Corabastos. Tráigala al barrio.',
+  pasos:[carro(),ir('corabastos',{texto:'Recoge la fruta en Corabastos'}),ir('punta',{texto:'Llévala a Punta del Este'})]})
+ ,tercero('Camila',{id:'concierto',titulo:'Concierto en el Simón Bolívar',pago:85000,limite:600,
+  frase:'El concierto empieza en nada y no hay taxi. ¿Me lleva al Simón Bolívar?',
+  pasos:[carro(),ir('bolivar',{texto:'Llega al Parque Simón Bolívar'})]})
+ ,tercero('Don Efraín',{id:'restrepo',titulo:'Zapatos del Restrepo',pago:230000,
+  frase:'Los mejores zapatos están en el Restrepo. Recoja mi pedido y vuelva.',
+  pasos:[carro(),ir('restrepo',{texto:'Recoge los zapatos en el Restrepo'}),ir('peaje',{texto:'Llévalos al peaje'})]})
+ ,tercero('Don Jairo',{id:'ronda3',titulo:'La gran ronda',pago:240000,
+  frase:'El último cobro grande: Chapinero, El Campín y el Museo Nacional.',
+  pasos:[carro(),{tipo:'varios',lugares:['chapinero','campin','santafe'],texto:'Haz los 3 cobros'}]})
+ ,tercero('Doña Lucía',{id:'colina',titulo:'La nieta se trastea',pago:175000,sinChoques:true,
+  frase:'Mi nieta se va a vivir a Colina. Lleve sus cosas sin un golpe.',
+  pasos:[carro(),ir('colina',{texto:'Lleva las cosas a Colina Campestre sin chocar'})]})
+ ,tercero('La Mona',{id:'vueltas3',titulo:'La reina de la pista',pago:250000,limite:900,
+  frase:'Si gana esta, me retiro: Chapinero, el centro y el Restrepo.',
+  pasos:[carro(),ir('chapinero',{texto:'Anillo 1: Plaza de Lourdes'}),ir('centro',{texto:'Anillo 2: Plaza de Bolívar'}),ir('restrepo',{texto:'Meta: el Restrepo'})]})
+ ,tercero('Mister Jones',{id:'turista3',titulo:'Despedida de Mister Jones',pago:260000,domicilio:true,sinChoques:true,
+  frase:'My flight! Pero primero el centro, y luego el aeropuerto. Sin golpes, please.',
+  pasos:[carro(),ir('centro',{texto:'Pasea a Mister Jones por el centro'}),ir('aeropuerto',{texto:'Llévalo al aeropuerto sin chocar'})]}))
+// Modo historia: los encargos, en orden, forman capítulos que se abren uno tras otro.
+const POR_CAPITULO=7
+const CAPITULOS=[
+ ['Recién llegado','Ya tienes casa. Ahora hazte conocer en el barrio.'],
+ ['El rebusque','Se corrió la voz: hay quien paga por un buen mandado.'],
+ ['De punta a punta','Te llaman desde Kennedy. La ciudad te queda pequeña.'],
+ ['La ciudad entera','De la montaña a Suba: ya confían en ti para lo lejos.'],
+ ['Caras conocidas','Los del comienzo vuelven, y esta vez piden más.'],
+ ['Sin un rayón','Encargos delicados para gente que no perdona un golpe.'],
+ ['Sin fronteras','Sur, norte y centro. Nadie conoce la ciudad como tú.'],
+ ['El centro te llama','Del norte al centro: ahora preguntan por ti en La Candelaria.'],
+ ['Nombre propio','Ya no eres nuevo. Los grandes encargos te buscan.'],
+ ['La leyenda de BogoCity','Los últimos encargos. Termínalos y la ciudad es tuya.']
+]
+// Secundarias: postales regadas por la ciudad. Basta con llegar, en cualquier orden.
+const PAGO_POSTAL=8000
+const POSTALES=['parque93','virrey','torre90','calle100','unilago','terrazas','alameda','museo','sigma','americas','punta','andino','gimnasio','monserrate','mirador','peaje','suba','usaquen',
+ 'centro','aeropuerto','bolivar','santafe','campin','chapinero','portal80','corabastos','biblioteca','portalnorte','restrepo','colina']
+ .map(id=>({id,...LUGARES[id]}))
+const capituloDe=m=>Math.floor(MISIONES.indexOf(m)/POR_CAPITULO)
+const conMayuscula=s=>s[0].toUpperCase()+s.slice(1)
 const RADIO=14,CLAVE='bogotown.misiones',EMBUDO='bogotown.embudo'
 // Un color por significado, igual en la calle y en los mapas: morado quien da un encargo,
 // turquesa a dónde ir ahora y rojo a quién seguir.
@@ -151,7 +327,11 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
  let guardado={}
  try{guardado=JSON.parse(localStorage.getItem(CLAVE))||{}}catch{}
  let hechas=new Set((Array.isArray(guardado.hechas)?guardado.hechas:[]).filter(id=>MISIONES.some(m=>m.id===id)))
- if(hechas.size>=MISIONES.length)hechas.clear()
+ const postales=new Set((Array.isArray(guardado.postales)?guardado.postales:[]).filter(id=>POSTALES.some(q=>q.id===id)))
+ const completa=()=>hechas.size>=MISIONES.length
+ // El primer capítulo con algo pendiente.
+ const capitulo=()=>{const m=MISIONES.find(m=>!hechas.has(m.id));return m?capituloDe(m):CAPITULOS.length-1}
+ const porcentaje=()=>Math.floor(100*(hechas.size+postales.size)/(MISIONES.length+POSTALES.length))
  let actual=null,paso=0,reloj=0,total=0,aviso=false,charla=null,pendientes=null,seguido=null,lejos=0
  // Cuántas veces se empezó, se terminó y se dejó cada misión en este navegador (para pruebas con gente).
  let embudo={}
@@ -197,9 +377,15 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
  hud.appendChild(cuadro)
 
  // ---- Disponibilidad ----
- const libre=m=>!actual&&!hechas.has(m.id)
- const gente=MISIONES.map(m=>personas.crear({...m.personaje,color:MORADO,m,
-  activo:()=>libre(m),alHablar(){abrirCharla(this.m)}}))
+ // Terminada la historia todos vuelven a ofrecer sus encargos.
+ const libre=m=>!actual&&(completa()||!hechas.has(m.id)&&capituloDe(m)===capitulo())
+ // Un personaje por nombre; ofrece el primer encargo suyo que falte.
+ const gente=[...new Set(MISIONES.map(m=>m.personaje))].map(personaje=>{
+  const suyos=MISIONES.filter(m=>m.personaje===personaje)
+  const q=personas.crear({...personaje,color:MORADO,activo:()=>libre(q.m),alHablar(){abrirCharla(this.m)}})
+  Object.defineProperty(q,'m',{get:()=>suyos.find(m=>!hechas.has(m.id))||suyos[0]})
+  return q
+ })
  function disponible(q){return libre(q.m)}
 
  // ---- Marcadores ----
@@ -218,7 +404,7 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
  const flecha=new T.Mesh(new T.ConeGeometry(.7,1.4,4),new T.MeshBasicMaterial({color:0xff4d3d,fog:false}))
  flecha.rotation.x=Math.PI;flecha.visible=false;scene.add(flecha)
 
- function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify({hechas:[...hechas]}))}catch{}}
+ function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify({hechas:[...hechas],postales:[...postales]}))}catch{}}
  const lugar=k=>typeof k==='string'?LUGARES[k]:k
  // Lugares activos del paso (para marcadores, minimapa y mapa grande)
  function destinos(){
@@ -241,7 +427,7 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
 
  // ---- Diálogos ----
  function abrirCharla(m){
-  charla=gente[MISIONES.indexOf(m)]
+  charla=gente.find(q=>q.m===m)
   cuadro.innerHTML=`<b>${m.personaje.nombre}</b><p>${habla(m.frase)}</p><div class="botones"><span class="pago">${tr(m.titulo)} · ${tr('paga {plata}',{plata:pesos(m.pago)})}</span><button class="no">${tr('Ahora no')} ${glifo('B')}</button><button class="si">${doble(tr('Acepto (E)'),tr('Acepto')+' '+glifo('A'))}</button></div>`
   cuadro.hidden=false
   cuadro.querySelector('.si').onclick=e=>{e.stopPropagation();aceptar()}
@@ -288,8 +474,10 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
   if(m.domicilio&&p.seat){const salud=p.seat.salud??100;pago*=.4+.6*salud/100}
   pago=Math.round(pago/100)*100
   let extra=''
+  const antes=capitulo(),nueva=!hechas.has(m.id)
   hechas.add(m.id)
-  if(hechas.size>=MISIONES.length){hechas.clear();extra=tr(' · ¡Hiciste todos los encargos! Vuelven a empezar.')}
+  if(nueva&&completa())extra=tr(' · ¡Terminaste la historia!')
+  else if(capitulo()!==antes)extra=' · '+tr('Capítulo {n}: {titulo}',{n:capitulo()+1,titulo:tr(CAPITULOS[capitulo()][0])})
   guardar();arsenal.sumar(pago);anotar(m.id,'logros');alCompletar?.(m.id)
   say(tr('¡Misión cumplida! +{plata}',{plata:pesos(pago)})+extra)
   actual=null;limpiarPaso();for(const g of metas)g.visible=false;api.sucio=true;pintar()
@@ -299,7 +487,7 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
  function pintar(dist){
   let html
   if(!actual){
-   html=`<b>${tr('Misiones')}</b><div class="obj"><span class="morado">● ${tr('{n} encargos en los puntos morados',{n:MISIONES.filter(m=>!hechas.has(m.id)).length})}</span></div>`
+   html=`<b>${tr('Misiones')}</b><div class="obj"><span class="morado">● ${tr('{n} encargos en los puntos morados',{n:gente.filter(disponible).length})}</span></div>`
   }else{
    const s=actual.pasos[paso]
    const seg=total>0?total:(s.limite||s.duracion)?reloj:null
@@ -313,7 +501,15 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
   if(html!==ultimoPanel){panel.classList.toggle('activa',!!actual);panel.innerHTML=html;ultimoPanel=html}
  }
 
+ function postalCercana(){
+  for(const q of POSTALES){
+   if(Math.abs(q.x-p.x)>RADIO||Math.abs(q.z-p.z)>RADIO||postales.has(q.id)||Math.hypot(q.x-p.x,q.z-p.z)>RADIO)continue
+   postales.add(q.id);guardar();arsenal.sumar(PAGO_POSTAL);api.sucio=true
+   say(tr('Postal de {lugar} +{plata} · {n} de {total}',{lugar:tr(q.nombre),plata:pesos(PAGO_POSTAL),n:postales.size,total:POSTALES.length}))
+  }
+ }
  api.actualizar=(dt,now)=>{
+  postalCercana()
   if(!actual){pintar();return}
   const s=actual.pasos[paso]
   const k=1+.12*Math.sin(now/260)
@@ -368,6 +564,7 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
   api.sucio=false
   if(!actual){
    for(const q of gente)if(disponible(q))puntoMini(map,p,q.g.position.x,q.g.position.z,scale,'#b05cff')
+   for(const q of POSTALES)if(!postales.has(q.id)&&Math.abs(q.x-p.x)<220&&Math.abs(q.z-p.z)<220)puntoMini(map,p,q.x,q.z,scale,'#ff6fae')
    return
   }
   for(const d of destinos())puntoMini(map,p,d.x,d.z,scale,'#ffdb61',true)
@@ -379,7 +576,17 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
  // Puntos para el plano grande de la ciudad (G)
  api.puntos=()=>{
   if(actual)return destinos().map(d=>({...d,nombre:tr(d.nombre),color:'#ffdb61',clave:true}))
-  return gente.filter(disponible).map(q=>({x:q.g.position.x,z:q.g.position.z,nombre:q.nombre,color:'#b05cff'}))
+  return [...gente.filter(disponible).map(q=>({x:q.g.position.x,z:q.g.position.z,nombre:q.nombre,color:'#b05cff'})),
+   ...POSTALES.filter(q=>!postales.has(q.id)).map(q=>({x:q.x,z:q.z,nombre:tr('Postal')+' · '+tr(q.nombre),color:'#ff6fae'}))]
+ }
+
+ // Resumen para la aplicación Historia del celular.
+ api.historia=()=>{
+  const n=capitulo()
+  return {porcentaje:porcentaje(),hechas:hechas.size,total:MISIONES.length,postales:postales.size,totalPostales:POSTALES.length,completa:completa(),
+   capitulo:n+1,capitulos:CAPITULOS.length,titulo:tr(CAPITULOS[n][0]),texto:tr(CAPITULOS[n][1]),
+   encargos:gente.flatMap(q=>MISIONES.filter(m=>m.personaje.nombre===q.nombre&&capituloDe(m)===n).map(m=>({titulo:tr(m.titulo),nombre:q.nombre,pago:pesos(m.pago),hecha:hechas.has(m.id),x:q.g.position.x,z:q.g.position.z}))),
+   secundarias:POSTALES.filter(q=>!postales.has(q.id)).map(q=>({nombre:conMayuscula(tr(q.nombre)),pago:pesos(PAGO_POSTAL),x:q.x,z:q.z}))}
  }
 
  // Los encargos libres, para la sección Misiones del mapa: [nombre, pago, x, z, rumbo, inclinación].

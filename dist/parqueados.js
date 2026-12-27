@@ -126,6 +126,8 @@ function opciones(red,p,radio,dx,dz) {
 
 function libre({x,z,a,u,v,privado},p) {
   if (abs(p.x-x)<3.8 && abs(p.z-z)<3.8) return false
+  // El garaje de la casa de regalo (casas.js) no se llena de carros de relleno.
+  if (abs(x-2.2)<3 && z<-89 && z>-107) return false
   for (const lista of [cars,traffic]) for (const q of lista) {
     if (!q.obj.visible && q!==p.seat || abs(q.nivel||0)>2.4) continue
     const dx=q.x-x,dz=q.z-z

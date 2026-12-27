@@ -107,3 +107,16 @@ body.mando #columna{width:min(100%,max(220px,calc(100dvh - 264px)))}
 .seccionesAtlas button[aria-pressed=true]{background:#b05cff;border-color:#b05cff;color:#fff}
 #atlas[data-escala=ciudad][data-seccion=misiones] .pin:before{border-color:#d9b3ff;background:#7b2fd0}
 #atlas[data-seccion=misiones] #paradas small{color:#8dff9c;font-weight:700}
+/* Vista renovada: pestañas en píldora y destinos como tarjetas. */
+#itinerario h2{font-size:22px;letter-spacing:-.5px}
+.seccionesAtlas{gap:0;padding:3px;border-radius:30px;background:#091921}
+.seccionesAtlas button{border:0;border-radius:22px;padding:9px;color:#d1deda;font-size:14px}
+.seccionesAtlas button[aria-pressed=true]{background:var(--lime);color:#11252a}
+#buscarVia{border-radius:30px;border-color:#ffffff1c;padding-inline:16px}
+#paradas button{margin-bottom:7px;padding:11px 12px;border:1px solid #ffffff14;border-radius:15px;background:#1a313c;gap:11px}
+#paradas button.actual{border-color:var(--lime);border-radius:15px}
+#paradas span{width:28px;height:28px;border-radius:50%}
+#atlas[data-seccion=misiones] #paradas span{color:#fff;background:#8b3fe0}
+#atlas[data-seccion=misiones] #paradas small{padding:4px 9px;border-radius:20px;background:#8dff9c1f}
+#vistaMapa{border-radius:18px}
+@media(max-width:710px){#columna,#atlas[data-escala=chico] #columna{width:100%;padding:0}#atlas[data-escala=ciudad] #vistaMapa{aspect-ratio:auto;height:min(46dvh,100vw)}#itinerario{padding:14px 0 6px}#itinerario h2{margin:0 0 10px}#itinerario .micro{display:none}#paradas{max-height:34dvh}}

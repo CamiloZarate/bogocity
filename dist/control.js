@@ -134,6 +134,8 @@ export function enter(piso,alTomar){
  c=vehiculoAccion(piso)
  if(!c)return 'Acércate a un vehículo'
  if(c.avion){c.subir();return ''}
+ // Las motos de la vitrina no se montan sin comprarlas (concesionario.js).
+ if(c.enVenta)return 'Primero cómprala en el concesionario'
  if(c.ride){
   if(c.vuelco&&blocked(c.x,c.z,.42,null,true,c.nivel||0))return 'Despeja el vehículo para poder levantarlo'
   if(ocupado(c)){

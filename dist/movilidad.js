@@ -46,7 +46,9 @@ export function crearMovilidad(trafico,estacionados){
  // Las dos listas son fijas: recorrerlas sin crear un arreglo por consulta.
  // Pasajeros de TransMilenio que van sobre una cebra; los pone pisos.js.
  const caminantes=[]
- const grupos=[ligeros,personas,caminantes]
+ // Quienes cruzan en los demás semáforos de la ciudad (rutas `cruce` 2 en adelante).
+ const cebras=[]
+ const grupos=[ligeros,personas,caminantes,cebras]
  // Sólo los accidentados ocupan esta lista. El resto de los peatones
  // nunca se recorre por cada vehículo ni por cada subpaso de conducción.
  const caidos=[]
@@ -190,7 +192,39 @@ export function crearMovilidad(trafico,estacionados){
   q.enFila=tope<.8
   return tope
  }
+ // Reparte a esos peatones por las líneas de detención cercanas. Cruzan 1,4 m más allá
+ // de la línea, así los carros en rojo quedan detrás de ellos.
+ function ubicarCebras(lista,x,z){
+  const usadas=new Set(lista.filter(q=>q.g?.visible).map(q=>q.linea))
+  const libres=accesos.filter(a=>a.cruce&&!a.cruce.peatonal&&a.ancho>1.8&&a.ancho<12&&!usadas.has(a)&&
+   (a.x-x)**2+(a.z-z)**2>18**2&&(a.x-x)**2+(a.z-z)**2<90**2)
+   .sort((a,b)=>(a.x-x)**2+(a.z-z)**2-(b.x-x)**2-(b.z-z)**2)
+  for(const q of lista){
+   if(q.g?.visible)continue
+   const a=libres.shift()
+   if(!a){q.linea=null;q.x=q.z=q.u=q.v=1e5;if(cebras[q.cruce-2])cebras[q.cruce-2].activo=false;continue}
+   const X=a.x+1.4*a.u,Z=a.z+1.4*a.v,w=a.ancho+1,lado=q.cruce%2?1:-1
+   const x0=X-lado*w*a.v,z0=Z+lado*w*a.u
+   // Si le toca el mismo cruce sigue donde iba.
+   if(abs(q.x-x0)>.1||abs(q.z-z0)>.1)q.f=0
+   q.linea=a;q.x=x0;q.z=z0;q.u=X+lado*w*a.v;q.v=Z-lado*w*a.u;q.len=2*w
+  }
+ }
+ function cruzarCebra(q,dt,p){
+  const o=cebras[q.cruce-2]??=(cebras[q.cruce-2]={activo:false,x:0,z:0,nivel:0}),a=q.linea
+  if(!a){o.activo=false;q.espera=true;return}
+  const t=1-abs(1-q.f),x=q.x+(q.u-q.x)*t,z=q.z+(q.v-q.z)*t
+  const origen=q.f===0||q.f===1,dura=q.len/q.vel
+  // Sale sólo si el rojo de los carros le alcanza para llegar al otro lado.
+  let espera=origen&&(fase(reloj,a.cruce,a.principal)!==0||fase(reloj+dura*.5,a.cruce,a.principal)!==0||fase(reloj+dura,a.cruce,a.principal)!==0)
+  if(p.seat&&abs(p.nivel||0)<1&&abs(p.x-x)<3.5&&abs(p.z-z)<3.5)espera=true
+  if(!espera)q.f=min(Math.floor(q.f)+1,q.f+dt*q.vel/q.len)%2
+  o.activo=!origen;o.x=x;o.z=z
+  q.espera=espera
+  q.suelo=.19+.115*max(0,1-min(t,1-t)*q.len/1.35)
+ }
  function cruzar(q,dt,p){
+  if(q.cruce>1)return cruzarCebra(q,dt,p)
   const e=chico[q.cruce]
   const o=personas[q.cruce]
   // Esperar en el bordillo hasta tener tiempo de cruzar de una vez.
@@ -231,5 +265,5 @@ export function crearMovilidad(trafico,estacionados){
   }
   return false
  }
- return {postes:0,registrarCaida,invade,avanzar,reconstruir,regular,cruzar,pasajero,cruces,accesos,ligeros,caminantes,trafico,estacionados,get reloj(){return reloj}}
+ return {postes:0,ubicarCebras,registrarCaida,invade,avanzar,reconstruir,regular,cruzar,pasajero,cruces,accesos,ligeros,caminantes,trafico,estacionados,get reloj(){return reloj}}
 }

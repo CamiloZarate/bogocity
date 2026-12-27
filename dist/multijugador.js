@@ -5,6 +5,7 @@
 import {alturaRemota} from './salto.js'
 import {entradaCilindro} from './impactos.js'
 import {arsenal,pesos,ARMAS} from './arsenal.js'
+import {perfil} from './nube.js'
 import {protagonista} from './protagonista.js'
 import {sueloDePie} from './personajes.js'
 import {cars} from './cars.js'
@@ -53,26 +54,38 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
  const abrir=document.createElement('button')
  abrir.id='abrirSala';abrir.setAttribute('aria-controls',panel.id)
  function mostrar(abierto){
-  panel.hidden=!abierto
+  // Dentro del celular siempre se ve.
+  panel.hidden=!abierto&&!panel.closest?.('#celular')
   abrir.setAttribute('aria-expanded',String(abierto))
   abrir.textContent=abierto?tr('Ocultar panel ×'):yo?tr('Mi sala'):tr('Jugar en línea')
  }
  abrir.onclick=()=>mostrar(panel.hidden)
+ // Las salas se abren desde el celular (banco.js), no con un botón en pantalla.
+ abrir.hidden=true
  hud.appendChild(abrir)
- mostrar(opciones.has('sala'))
+ mostrar(false)
  // Que escribir el nombre no mueva al jugador ni dispare atajos
  for(const ev of ['keydown','keyup'])panel.addEventListener(ev,e=>e.stopPropagation())
  panel.addEventListener('pointerdown',e=>e.stopPropagation())
  hud.appendChild(panel)
 
+ // La charla vive aparte para no perder lo escrito cada vez que cambia la sala.
+ const charla=document.createElement('div')
+ charla.className='charla'
+ charla.innerHTML=`<ul class="mensajes"></ul><form><input maxlength="120" autocomplete="off" placeholder="${tr('Escribe un mensaje')}"><button>${tr('Enviar')}</button></form>`
+ charla.querySelector('form').onsubmit=e=>{e.preventDefault();const c=charla.querySelector('input');mandar(c.value);c.value=''}
  function pintar(){
   if(!ws){
-   panel.innerHTML=`<b>${tr('Jugar en línea')}</b>
-    <input class="nombre" placeholder="${tr('Tu nombre')}" maxlength="18" value="${esc(nombre)}">
+   const cuenta=perfil()
+   if(!cuenta?.nombre){
+    panel.innerHTML=`<b>${tr('Jugar en línea')}</b><small>${tr('Para las salas entra con tu cuenta de Google en Pausa, en Personaje y cuenta.')}</small>`
+    return
+   }
+   nombre=cuenta.nombre.slice(0,18)
+   panel.innerHTML=`<b>${tr('Jugar en línea')}</b><small>${tr('Juegas como {nombre}',{nombre:esc(nombre)})}</small>
     <input class="sala" placeholder="${tr('Sala')}" maxlength="32" value="${esc(sala)}">
     <button class="entrar">${tr('Entrar')}</button><small>${tr('Al entrar compartes tu nombre y posición en el juego con los demás de la sala.')}</small>`
    panel.querySelector('.entrar').onclick=()=>{
-    nombre=panel.querySelector('.nombre').value.trim().slice(0,18)||tr('Jugador')
     sala=(panel.querySelector('.sala').value.trim().toLowerCase().replace(/[^\w-]/g,'')||'parche').slice(0,32)
     try{localStorage.setItem('bogotown.nombre',nombre);localStorage.setItem('bogotown.sala',sala)}catch{}
     buscarAmigo=true;conectar(true)
@@ -97,6 +110,7 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
   const boton=panel.querySelector('.partida')
   boton.disabled=!!partida
   boton.onclick=()=>{if(partida||!yo)return;enviar({t:'partida',dura:300,meta:10});empezarPartida(300,10,'')}
+  panel.appendChild(charla)
  }
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 
@@ -173,6 +187,12 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
   const li=document.createElement('li')
   li.innerHTML=(quien?`<b style="color:${color}">${esc(quien)}</b>`:'')+`<span${quien?'':` style="color:${color}"`}>${esc(texto)}</span>`
   lista.appendChild(li)
+  const mensajes=charla.querySelector('.mensajes')
+  const copia=document.createElement('li')
+  copia.innerHTML=li.innerHTML
+  mensajes.appendChild(copia)
+  while(mensajes.children?.length>30)mensajes.firstChild.remove()
+  mensajes.scrollTop=mensajes.scrollHeight
   while(lista.children.length>7)lista.firstChild.remove()
   setTimeout(()=>li.classList.add('viejo'),12000)
   setTimeout(()=>li.remove(),13200)
@@ -206,7 +226,7 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
   otros.clear();antes.clear()
   partida=null;bajas=0;marcador.hidden=final.hidden=true
   abrirChat.hidden=true;cerrarChat();caja.value=''
-  lista.replaceChildren()
+  lista.replaceChildren();charla.querySelector('.mensajes').replaceChildren()
  }
  // Con la sala llena el servidor rechaza la conexión antes de abrirla, igual que si no hay red. En los dos casos se
  // prueban las salas -2 a -5 y se vuelve a la pedida. Quien ya había entrado espera la suya, para no separarse.
@@ -453,6 +473,8 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
  }
  return {
   tocar,mini,
+  // El celular muestra este mismo panel en su app de salas.
+  vista(){mostrar(true);pintar();return panel},
   // Para el mapa grande (G)
   puntos:()=>[...otros.values()].filter(o=>o.listo).map(o=>({x:o.ahora.x,z:o.ahora.z,nombre:o.nombre||'…',color:o.color})),
   get activo(){return !!yo},

@@ -14,9 +14,11 @@ const DIBUJOS={
  comida:'<path d="M5 3v6a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1-3 4-3 7h3v11"/>',
  moto:'<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h7l1-7h-3M16 10l-.5-4H13M3 13h7v4"/>',
  carro:'<path d="M3 17v-5l2.5-5h13l2.5 5v5M3 12h18M3 17h18M6 17v2M18 17v2M7 14.5h1M16 14.5h1"/>',
- cajeros:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/>'
+ cajeros:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/>',
+ historia:'<path d="M12 6C10 4.5 7 4 4 5v14c3-1 6-.5 8 1 2-1.5 5-2 8-1V5c-3-1-6-.5-8 1zM12 6v14"/>',
+ salas:'<circle cx="9" cy="9" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="10" r="2.4"/><path d="M16.5 14.5A5 5 0 0 1 21.5 20"/>'
 }
-const FONDOS={banco:'linear-gradient(#34d058,#0f8a3c)',comida:'linear-gradient(#ff6b8a,#d81b60)',moto:'linear-gradient(#ffb340,#f0650a)',carro:'linear-gradient(#b07bff,#6a2fd8)',cajeros:'linear-gradient(#3aa0ff,#0a56d6)'}
+const FONDOS={banco:'linear-gradient(#34d058,#0f8a3c)',comida:'linear-gradient(#ff6b8a,#d81b60)',moto:'linear-gradient(#ffb340,#f0650a)',carro:'linear-gradient(#b07bff,#6a2fd8)',cajeros:'linear-gradient(#3aa0ff,#0a56d6)',salas:'linear-gradient(#34d0c0,#0a7f8f)',historia:'linear-gradient(#ff9a5a,#c2306a)'}
 const PLATOS={tinto:'☕',frutas:'🍓',parrilla:'🫓',helados:'🍦',obleas:'🧇'}
 // En moto o bici la aplicación de trabajo es Domicilios; en carro, Servicios. A pie se pide comida.
 export const oficioApp=tipo=>!tipo?null:tipo==='domicilio'?{nombre:'Domicilios',icono:'moto',uno:'domicilio'}:{nombre:'Servicios',icono:'carro',uno:'servicio'}
@@ -83,7 +85,7 @@ export function cuenta(plata,almacen){
  return c
 }
 
-export function banco({say,p,estrellas,activo,curar,cajeros,marcar,liberar,alPagar,trabajo}){
+export function banco({say,p,estrellas,activo,curar,cajeros,marcar,liberar,alPagar,trabajo,salas,historia}){
  const c=cuenta(arsenal,localStorage),{e}=c
  let pantalla='inicio',pedido=null,antes=0,limpio=0,sinGuardar=0,entregado=null,buscar=0,guardarlo=0
  const estilo=document.createElement('style')
@@ -103,6 +105,10 @@ export function banco({say,p,estrellas,activo,curar,cajeros,marcar,liberar,alPag
   #celular .cuerpo>*{flex:none}
   #celular button{border:0;border-radius:14px;padding:12px;background:#1c1c1e;color:#fff;font:600 14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}
   #celular button:disabled{opacity:.4;cursor:default}
+  #celular #enLinea{position:static;width:auto;max-width:none;max-height:none;background:#1c1c1e;border-radius:18px;padding:13px 14px;box-shadow:none}
+  #celular #enLinea input{font-size:16px}#celular #enLinea button{padding:8px 12px;background:#0a84ff;color:#fff}#celular #enLinea button.gris{background:#3a3a3c}
+  #celular .charla .mensajes{list-style:none;margin:10px 0 0;padding:0;max-height:130px;overflow:auto}#celular .charla .mensajes li{display:block;padding:2px 0}#celular .charla .mensajes li b{margin-right:6px}
+  #celular .charla form{display:flex;gap:6px;margin-top:6px}#celular .charla input{margin:0;flex:1;min-width:0}
   #celular .apps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px;padding-top:12px}
   #celular .apps button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;background:none;font-size:11px;font-weight:500;text-shadow:0 1px 3px #0008}
   #celular .icono{display:grid;place-items:center;width:52px;height:52px;border-radius:13px;box-shadow:0 4px 10px #0004}
@@ -162,15 +168,31 @@ export function banco({say,p,estrellas,activo,curar,cajeros,marcar,liberar,alPag
  }
  const lejos=()=>cajeros().map(q=>({...q,d:Math.hypot(q.x-p.x,q.z-p.z)})).sort((a,b)=>a.d-b.d)
  const distancia=d=>d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'
+ // Cuánto falta para la plata extra por cumplir entregas o viajes.
+ const bono=()=>{
+  const b=trabajo.bono?.()
+  if(b)nodo('tarjeta',`<small>${tr('Bono de {plata}: {van} de {cada}',{plata:pesos(b.plata),van:b.van,cada:b.cada})}</small><div class="barraPuntos"><i style="width:${b.van/b.cada*100}%;background:#30d158"></i></div>`)
+ }
  const PANTALLAS={
   inicio(){
    const apps=nodo('apps',''),oficio=oficioApp(trabajo.info().tipo)
-   const lista=[['banco','Banco','banco'],oficio?['trabajo',oficio.nombre,oficio.icono]:['comida','Comida','comida'],['cajeros','Cajeros','cajeros']]
+   const lista=[['banco','Banco','banco'],oficio?['trabajo',oficio.nombre,oficio.icono]:['comida','Comida','comida'],['cajeros','Cajeros','cajeros'],...(salas?[['salas','Salas','salas']]:[]),...(historia?[['historia','Historia','historia']]:[])]
    for(const [id,nombre,icono] of lista){
     const b=accion('',()=>{pantalla=id},true,apps)
     b.innerHTML=cuadro(icono)
     b.append(tr(nombre))
    }
+  },
+  salas(){cuerpo.append(salas.vista())},
+  historia(){
+   const h=historia.historia()
+   nodo('tarjeta saldo',`<small>${tr('Llevas')}</small><big>${h.porcentaje}&nbsp;%</big><div class="barraPuntos"><i style="width:${h.porcentaje}%;background:#fff"></i></div>
+    <small>${tr('Historia')}: ${h.hechas}/${h.total} · ${tr('Secundarias')}: ${h.postales}/${h.totalPostales}</small>`)
+   nodo('tarjeta',`<small>${h.completa?tr('Historia terminada'):tr('Capítulo {n} de {total}',{n:h.capitulo,total:h.capitulos})}</small><b class="titulo">${h.titulo}</b><small>${h.texto}</small>`)
+   const ir=(nombre,x,z)=>()=>{marcar(nombre,x,z);say(tr('Marcado en el mapa'));cerrar()}
+   for(const q of h.encargos)fila(accion('',ir(q.titulo+' · '+q.nombre,q.x,q.z),!q.hecha||h.completa),q.hecha?'✅':'🟣',q.titulo,q.nombre,q.hecha?'':q.pago)
+   if(h.secundarias.length)nodo('seccion',tr('Secundarias: postales'))
+   for(const q of h.secundarias)fila(accion('',ir(tr('Postal')+' · '+q.nombre,q.x,q.z)),'📮',q.nombre,distancia(Math.hypot(q.x-p.x,q.z-p.z)),q.pago)
   },
   trabajo(){
    const q=trabajo.info(),oficio=oficioApp(q.tipo)
@@ -182,10 +204,12 @@ export function banco({say,p,estrellas,activo,curar,cajeros,marcar,liberar,alPag
     nodo('tarjeta doble',`<div><small>${tr('Turno')}</small><b>${pesos(q.ganado)}</b></div><div><small>${tr(domicilio?'Entregas':'Viajes')}</small><b>${q.viajes}</b></div>`)
     }
     nodo('tarjeta hecho',`<div class="girando"></div><b class="titulo">${tr(entregado?(domicilio?'Buscando el siguiente domicilio…':'Buscando el siguiente servicio…'):domicilio?'Buscando domicilio…':'Buscando servicio…')}</b>`)
+    bono()
     accion(tr('Terminar turno'),()=>trabajo.alternar())
    }else if(q.fase){
     nodo('tarjeta',`<small>${tr(q.fase==='recoger'?'Vas a recoger':'Vas a entregar')}</small><b class="titulo">${q.tarea||tr('Buscando el siguiente viaje…')}</b>${q.metros==null?'':`<big>${distancia(q.metros)}</big>`}<small>${tr('Sigue la ruta marcada en el mapa.')}</small>`)
     nodo('tarjeta doble',`<div><small>${tr('Turno')}</small><b>${pesos(q.ganado)}</b></div><div><small>${tr(domicilio?'Entregas':'Viajes')}</small><b>${q.viajes}</b></div>`)
+    bono()
     accion(tr('Terminar turno'),()=>trabajo.alternar())
    }else{
     nodo('tarjeta hecho',`${cuadro(oficio.icono)}<b class="titulo">${tr(oficio.nombre)}</b><small>${tr(domicilio?'Recoge pedidos y entrégalos contra el reloj.':'Recoge pasajeros y llévalos a su destino.')}</small>`)
@@ -241,11 +265,12 @@ export function banco({say,p,estrellas,activo,curar,cajeros,marcar,liberar,alPag
   atras.hidden=pantalla==='inicio';titulo.parentNode.hidden=pantalla==='inicio'
   caja.classList.toggle('enInicio',pantalla==='inicio')
   hora.textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).replace(/\s?[ap]\.?\s?m\.?/i,'')
-  titulo.textContent=tr({inicio:'Celular',banco:'Banco',comida:'Comida',cajeros:'Cajeros',trabajo:oficioApp(trabajo.info().tipo)?.nombre||'Celular'}[pantalla])
+  titulo.textContent=tr({inicio:'Celular',salas:'Salas',historia:'Historia',banco:'Banco',comida:'Comida',cajeros:'Cajeros',trabajo:oficioApp(trabajo.info().tipo)?.nombre||'Celular'}[pantalla])
   cuerpo.textContent=''
   PANTALLAS[pantalla]()
  }
 
+ const abrirSalas=()=>{abrir();pantalla='salas';pintar()}
  // Tocar fuera del celular lo cierra: en pantallas pequeñas tapa su propio botón.
  addEventListener('pointerdown',ev=>{if(!caja.hidden&&!caja.contains(ev.target)&&!boton.contains(ev.target))cerrar()},true)
  // Tocar el celular deja de cerrarlo solo.
@@ -273,5 +298,5 @@ export function banco({say,p,estrellas,activo,curar,cajeros,marcar,liberar,alPag
  const entrega=d=>{entregado=d;buscar=4;guardarlo=0;pantalla='trabajo';caja.hidden=false;setTimeout(pintar);return true}
  // Al empezar turno (K o el aviso) sale buscando el primero.
  const buscando=()=>{entregado=null;buscar=3;guardarlo=0;pantalla='trabajo';caja.hidden=false;setTimeout(pintar);return true}
- return {conducta:c.conducta,cerrar,entrega,buscando}
+ return {conducta:c.conducta,cerrar,entrega,buscando,abrirSalas}
 }

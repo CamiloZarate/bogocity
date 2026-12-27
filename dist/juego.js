@@ -1,6 +1,8 @@
 import {R,ritmo,FIJAS,calidadGuardada,baja} from './nivelGrafico.js'
 import {uso,claseVehiculo} from './uso.js'
 import {sereno} from './luzDelDia.js'
+import {guia,trazarRuta} from './ruta.js'
+import {descomprimir} from './chico.js'
 import {precisa} from './profundidad.js'
 import {tr,region} from './idioma.js'
 import {omitirPanel} from './panelInicio.js'
@@ -631,10 +633,23 @@ async function aCabecera(){
  finally{avioneta.reponer();avioneta.c.subir();hood=false;uiTime=-1e4;updateUI();viajando=false;$('#loading').hidden=true;stop();sincronizarAudio()}
 }
 const prediosChico=[null,data[0]]
+// La ruta por las calles: primero el pasajero o la entrega del turno; si no, el punto marcado en el mapa.
+const rutaGps=guia(async()=>{
+ const partes=await Promise.all(['atlas','atlasNorte','urbana/atlas'].map(async ruta=>{
+  const r=await fetch('ciudad/'+ruta+'.bin'+(ruta==='urbana/atlas'?'?atlas=534a582c7b':''))
+  if(!r.ok)throw Error(ruta+' HTTP '+r.status)
+  return (await descomprimir(await r.arrayBuffer()))[0]
+ }))
+ return partes.flat()
+})
+const metaRuta=()=>camello.meta??(navegacion.marca?{x:navegacion.marca[2],z:navegacion.marca[3]}:null)
 const navegacion=mapa(p,estado=>{
  paused=estado;stop()
  sincronizarAudio()
-},(x,z,...mas)=>{uso.viaje(x,z);return viajar(x,z,...mas)},paradasCiudad,()=>enEncargo()?[...(mision.activa?mision.puntos():[]),...camello.puntos(),...red.puntos()]:[...mision.puntos(),...tienda.puntos(),...mecanica.puntos(),...vestuario.puntos(),...hogar.puntos(),...camello.puntos(),...red.puntos()],()=>[prediosChico,...ciudad.vecinas(p.x,p.z,600)])
+},(x,z,...mas)=>{uso.viaje(x,z);return viajar(x,z,...mas)},paradasCiudad,()=>enEncargo()?[...(mision.activa?mision.puntos():[]),...camello.puntos(),...red.puntos()]:[...mision.puntos(),...tienda.puntos(),...mecanica.puntos(),...vestuario.puntos(),...hogar.puntos(),...camello.puntos(),...red.puntos()],()=>[prediosChico,...ciudad.vecinas(p.x,p.z,600)],{
+ puntos:()=>rutaGps.puntos,
+ pedir:()=>rutaGps.actualizar(p,metaRuta())
+})
 // De desarrollo: sólo con ?pruebas=1 salen en el menú y responden las teclas I, L y T.
 const pruebas=opciones.get('pruebas')==='1'
 const herramienta=()=>{const b=document.createElement('button');b.className='wide';if(pruebas)$('#graficos').append(b);return b}
@@ -927,6 +942,12 @@ function updateUI(){
  $('#hint').innerHTML=doble(teclas,botones)
  $('#action span').textContent=tr(on?'Bajar':'Subir al carro')
  document.body.classList.toggle('driving',on);$('#speed').hidden=$('#pedals').hidden=!on
+ // En pantalla táctil, al manejar la palanca se cambia por dos flechas. La avioneta sigue con palanca.
+ const flechas=on&&!p.seat.avion
+ if(flechas!==document.body.classList.contains('flechas')){
+  document.body.classList.toggle('flechas',flechas)
+  right=fwd=0;stick=null;keys.KeyA=keys.KeyD=false;$('#stick').style.transform='none'
+ }
 }
 updateUI()
 function panorama(){soltarVista();say(cambiarAngular()?tr('Vista panorámica'):tr('Vista normal'))}
@@ -983,7 +1004,7 @@ addEventListener('resize',()=>{zonaPad=null})
 pad.onpointerdown=e=>{zonaPad=null;stick=e.pointerId;pad.setPointerCapture(stick);stickMove(e)}
 pad.onpointermove=stickMove
 pad.onlostpointercapture=()=>{right=fwd=0;stick=null;$('#stick').style.transform='none'}
-for(let [id,code] of [['go','KeyW'],['back','KeyS']]){
+for(let [id,code] of [['go','KeyW'],['back','KeyS'],['izquierda','KeyA'],['derecha','KeyD']]){
  let b=$('#'+id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[code]=true;b.classList.add('held')}
  b.onlostpointercapture=()=>{keys[code]=false;b.classList.remove('held')}
 }
@@ -1012,7 +1033,7 @@ $('#mini').addEventListener('wheel',e=>{
  escalaMini=clamp(escalaMini*Math.exp(-clamp(e.deltaY,-120,120)*.0025),.55,1.5)
 },{passive:false})
 const norteMini=$('#norteMini'),atajoMini=$('#mini span')
-let rumboMini,tramosMini=[],etiquetasMini=[],ultimaMarca
+let rumboMini,tramosMini=[],etiquetasMini=[],ultimaMarca,rutaMini
 function orientarMini(a){
  if(a===rumboMini)return
  rumboMini=a
@@ -1035,10 +1056,10 @@ function mini(){
  const u=cos(rumboMini),v=sin(rumboMini)
  // Repintar también el primer cuadro tras salir de la sala para borrar las marcas.
  if(!p.seat&&!mision.sucio&&!camello.sucio&&!red.activo&&!conJugadores&&!ley.estrellas&&zoomMini===scale&&revisionMini===ciudad.revision&&
-    p.x===miniX&&p.z===miniZ&&marca===ultimaMarca&&
+    p.x===miniX&&p.z===miniZ&&marca===ultimaMarca&&rutaGps.version===rutaMini&&
     !etiquetasMini.some(q=>(q.ux*u+q.uz*v<0)!==q.inverso))return
  conJugadores=red.activo||ley.estrellas>0
- miniX=p.x;miniZ=p.z;ultimaMarca=marca
+ miniX=p.x;miniZ=p.z;ultimaMarca=marca;rutaMini=rutaGps.version
  const xp=Math.round(p.x*scale),zp=Math.round(p.z*scale)
  if(revisionMini!==ciudad.revision||zoomMini!==scale||abs(xp-mapX)>79||abs(zp-mapZ)>79){
   revisionMini=ciudad.revision;zoomMini=scale;mapX=xp;mapZ=zp
@@ -1073,6 +1094,7 @@ function mini(){
   map.restore()
  }
  map.restore()
+ trazarRuta(map,rutaGps.puntos,p,(x,z)=>[220+(x-p.x)*scale,220+(z-p.z)*scale],9)
  etiquetasMini=nombresMini(map,tramosMini,p,scale,rumboMini)
  const encargo=enEncargo()
  if(!encargo){tienda.mini(map,p,scale);mecanica.mini(map,p,scale);vestuario.mini(map,p,scale);hogar.mini(map,p,scale)}
@@ -1259,7 +1281,7 @@ function tick(now){
    scene.userData.vidaZonaG?.(dt)
    gente.actualizar(dt,now)
   }
-  if(cargaInicial.hidden){mision.actualizar(dt,now);camello.actualizar(dt,now);jugadorSalud.actualizar(dt);malos.actualizar(dt);ley.actualizar(dt,(jugador.estado.velocidad||0)<.5);mecanica.actualizar();if(!quieta)hogar.actualizar(dt);red.actualizar(dt,jugador.estado)}
+  if(cargaInicial.hidden){mision.actualizar(dt,now);camello.actualizar(dt,now);rutaGps.actualizar(p,metaRuta(),now);jugadorSalud.actualizar(dt);malos.actualizar(dt);ley.actualizar(dt,(jugador.estado.velocidad||0)<.5);mecanica.actualizar();if(!quieta)hogar.actualizar(dt);red.actualizar(dt,jugador.estado)}
   fachadas.actualizar({x:p.x,z:p.z,vx:p.v*sin(p.a),vz:-p.v*cos(p.a),dx:sin(p.a+p.aim),dz:-cos(p.a+p.aim)})
   if(now-uiTime>90){
    const volando=p.seat?.avion

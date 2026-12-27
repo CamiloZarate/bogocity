@@ -5,6 +5,7 @@ import {lejana} from './relieve.js'
 import {$,lighting,horaLocal,mobile} from './render.js'
 import {descomprimir} from './chico.js'
 import {tr} from './idioma.js'
+import {trazarRuta} from './ruta.js'
 import {doble,glifo,segun} from './leyendas.js'
 const partida=['Balcony 93','Carrera 16',5.45,-140.25,-1.45,.13]
 const chico=[
@@ -271,7 +272,7 @@ const nombreDe=d=>traducir(d[0]),zonaDe=d=>traducir(d[1])
 // En inglés una vía genérica («Vía de servicio») aparece también por su traducción.
 const viaTraducida=(via,q)=>{const s=tr(via);return s!==via&&normalizar(s).includes(q)}
 
-export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[]){
+export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[],ruta=null){
  const modal=$('#barrio'),foto=$('#vistaMapa'),list=$('#paradas'),aqui=$('#aqui')
  const panel=$('#atlas'),luz=$('#luz'),cerrar=$('#cerrarMapa'),pie=$('#columna .pie')
  modal.setAttribute('aria-label',tr('Mapa de Bogotá'))
@@ -336,6 +337,7 @@ export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[]){
  }
  function fijar(d){
   marca=d;ultimoMetro=-1
+  ruta?.pedir()?.then(refrescar)
   miniTexto.innerHTML=rotuloMini
   verMarca.textContent=d?'◎  '+nombreDe(d):''
   seleccionarPunto(null)
@@ -387,6 +389,7 @@ export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[]){
   aqui.style.setProperty('--rumbo',(p.a+(p.aim||0))+'rad')
   const ocupados=aqui.hidden?[]:[[px,py,17,17]]
   if(!local())ocupados.push([22,24,15,21],[50,h-18,48,14])
+  if(!local())trazarRuta(g,ruta?.puntos(),p,proyectar,4)
   pulsables=[]
   const registrar=(x,y,d,r,nombre,ex,ez)=>pulsables.push({x,y,d,r,nombre,ex,ez})
   for(const d of new Set([elegido,marca])){

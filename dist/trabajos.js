@@ -283,6 +283,8 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
  api.choque=v=>{if(t&&fase==='llevar'&&v>4){golpes++;if(t!=='domicilio'&&golpes<4)say(tr('¡Uy, con cuidado!'))}}
  api.fallar=()=>{if(t)terminar(tr('Se acabó el turno'))}
  api.alternar=alternar
+ // A dónde hay que ir ahora: a recoger o a entregar.
+ Object.defineProperty(api,'meta',{get:()=>!t||fase==='pausa'?null:fase==='recoger'?origen:destino})
  Object.defineProperty(api,'activo',{get:()=>!!t})
  api.mini=(map,scale)=>{
   api.sucio=!!t

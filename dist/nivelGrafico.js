@@ -36,7 +36,7 @@ export const R={...PASOS[0],
  // Parqueados en la calle, y árboles con volumen antes de pasar a lámina.
  parqueados:164,copas:movil?366:476}
 // Baja usa las distancias del celular.
-if(baja)Object.assign(R,{baja:1,cargar:406,medio:214,fino:88,autos:42,autosVidrio:42,sombraAutos:23})
+if(baja)Object.assign(R,{baja:1,cargar:406,medio:214,fino:88,autos:42,autosVidrio:42,sombraAutos:23,parqueados:60})
 // ?alcances=cargar:800,fino:200 prueba otros valores sin panel (source/medir_tirones.mjs --consulta).
 for(const par of (q.get('alcances')||'').split(',')){const [k,v]=par.split(':');if(k in R&&Number.isFinite(+v))R[k]=+v}
 export const radioCopas={value:R.copas}

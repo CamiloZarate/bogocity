@@ -1662,7 +1662,8 @@ export function createCars(){
  ]
  const tonos=[0x31343a,0xd7d6d2,0xa4a5a9,0xd8d8d5,0x334f66,0x742324,0x272930,0xefe9de,0x496056]
  let sorteos=6
- for(const [r,metros] of rutas)for(const d of metros){
+ // En Baja circula uno de cada dos.
+ for(const [r,metros] of rutas)for(const d of R.baja?metros.filter((_,i)=>i%2===0):metros){
   // Por cada veinte vehículos en circulación, tres taxis y dos vans.
   // Separar los turnos de los pesos de ventas y de los cupos de parqueo.
   const i=traffic.length,j=i%20,taxi=j===0||j===7||j===13

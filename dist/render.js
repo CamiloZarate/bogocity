@@ -72,6 +72,8 @@ if(!telefono){
 }
 const gl=renderer.getContext(),di=gl.getExtension('WEBGL_debug_renderer_info')
 export const software=di&&/swiftshader|llvmpipe/i.test(gl.getParameter(di.UNMASKED_RENDERER_WEBGL))
+// En Baja ninguna imagen sube a la gráfica con más de 512: Three achica sola la gente, los carros y los letreros.
+if(baja)renderer.capabilities.maxTextureSize=512
 brillo.activo&&=!mobile&&!software&&!baja
 if(brillo.activo)orientarCielo(T.ShaderChunk)
 // Lo opaco sale con alfa 1 y una hoja con menos. La gente y los vehículos salen
@@ -100,7 +102,7 @@ scene.add(hemi,sun,sun.target);sun.castShadow=true
 // Reserva exterior para que el límite de 52 m siga cubierto al caminar.
 // La densidad en texeles por metro se conserva en los tres perfiles.
 const sh=sun.shadow,radio=52*7/6
-sh.mapSize.setScalar(software?1200:mobile||baja?1792:3584)
+sh.mapSize.setScalar(baja?512:software?1200:mobile?1792:3584)
 Object.assign(sh.camera,{left:-radio,right:radio,top:radio,bottom:-radio,near:2,far:238})
 sh.normalBias=.019;sh.bias=-.00006
 // Three cuenta juntas las texturas de vértice y de fragmento, pero las compara con
@@ -321,12 +323,6 @@ function ladrilloVirrey(){
  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=8;map.colorSpace=T.SRGBColorSpace
  addMat('ladrilloVirrey',null,{map})
 }
-function achicar(t){
- const i=t.image
- if(!(i?.width>=1024))return
- const c=document.createElement('canvas');c.width=i.width/2;c.height=i.height/2
- c.getContext('2d').drawImage(i,0,0,c.width,c.height);t.image=c
-}
 export async function setup(){
  anticiparActores()
  const gi=new URLSearchParams(globalThis.location?.search).get('gi')
@@ -341,8 +337,6 @@ export async function setup(){
   if(k!=='variacion_suelo'&&k!=='arbolado')t.anisotropy=maxAniso
   // La oclusión del núcleo sólo se lee en rojo: un byte por texel, no cuatro.
   if(k==='ao')t.format=T.RedFormat
-  // En Baja las fotos grandes suben a la mitad: la cuarta parte de la memoria de la gráfica.
-  if(baja&&k!=='sky'&&k!=='ao')achicar(t)
   $('#track').style.setProperty('--avance',++n/(files.length+3))
  }))
  if(luz){

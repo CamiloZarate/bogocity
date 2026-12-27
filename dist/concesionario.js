@@ -17,7 +17,7 @@ const LOCALES=[
 export const PRECIOS={'Yamaha MT-09':600000,'Kawasaki Z1000':650000,'Yamaha YZF-R1':800000,'BMW S 1000 RR':900000,
  'Ducati Panigale V4':950000,'Suzuki Hayabusa':1000000,'Kawasaki Ninja H2':1200000}
 // Por clave de malla (cars.js).
-const CARROS={gtr:['Nissan GT-R',1500000],gt3:['Porsche 911 GT3',1800000],p1:['McLaren P1',2500000],
+const CARROS={ferrari:['Ferrari 458',2000000],gtr:['Nissan GT-R',1500000],gt3:['Porsche 911 GT3',1800000],p1:['McLaren P1',2500000],
  sf90:['Ferrari SF90 XX',2800000],veneno:['Lamborghini Veneno',3500000],chiron:['Bugatti Chiron',4000000]}
 const CLAVE='bogotown.garaje',MORADO=0xff3d7f,COLOR='#ff3d7f'
 

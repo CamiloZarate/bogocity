@@ -1661,6 +1661,15 @@ export function createCars(){
   q.venta=clave;q.oculto=true;q.obj.visible=false;q.x=q.z=1e5
   cars.splice(cars.length-1,0,q)
  }
+ // El cupé también se compra en el concesionario.
+ Object.assign(cars[0],{venta:'ferrari',oculto:true,x:1e5,z:1e5});cars[0].obj.visible=false
+ // El carro sencillo que se puede escoger al empezar (primero.js).
+ {
+  const perfil=perfilesCarro.findIndex(p=>p[6]==='grandi10')
+  const q=add(0,0,0,0x2f6fb0,0,'BOG 101',false,-1,perfil)
+  q.venta='primero';q.oculto=true;q.obj.visible=false;q.x=q.z=1e5
+  cars.splice(cars.length-1,0,q)
+ }
  // Cada ruta parte de separaciones en metros. Los colores adicionales
  // no avanzan la semilla de la ciudad. Conservar las seis extracciones
  // originales también mantiene el arbolado y las fachadas reproducibles.

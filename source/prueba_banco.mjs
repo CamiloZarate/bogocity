@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 
 const fuente=(await readFile(new URL('../dist/banco.js',import.meta.url),'utf8')),desde=fuente.indexOf('const CLAVE'),hasta=fuente.indexOf('export function banco')
-const cuenta=new Function(fuente.slice(desde,hasta).replace('export function cuenta','function cuenta')+'\nreturn cuenta')()
+const cuenta=new Function(fuente.slice(desde,hasta).replace(/^export /gm,'')+'\nreturn cuenta')()
 const datos=new Map(),almacen={getItem:k=>datos.get(k)??null,setItem:(k,v)=>datos.set(k,v)}
 let oye
 const plata={plata:100000,alCambiar:f=>{oye=f},sumar(n){this.plata+=n;oye()}}

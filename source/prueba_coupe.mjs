@@ -36,9 +36,11 @@ try{
  assert.deepEqual(modelo,local)
  assert.ok(paquete.byteLength>0)
  const camara=new T.PerspectiveCamera(71,1.6,.1,2000)
- const {cars,sports,mostrarAutos}=prueba(false,camara)
+ const {cars,sports,mostrarAutos,ubicarAuto}=prueba(false,camara)
  sports(modelo)
  const q=cars[0]
+ // Sin comprarlo espera oculto lejos; aquí se prueba ya comprado, en su puesto.
+ q.oculto=false;q.obj.visible=true;ubicarAuto(q,2.3,-140,0)
  assert.equal(q.wheels.length,2)
  let tris=0
  for(const o of q.detalles)o.traverse(m=>{

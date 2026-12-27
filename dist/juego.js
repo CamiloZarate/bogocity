@@ -62,6 +62,8 @@ import {arsenal,pesos} from './arsenal.js'
 import {personajes,puntoMini} from './personajes.js'
 import {armeria} from './armeria.js'
 import {concesionario} from './concesionario.js'
+import {elegido,elegirPrimero} from './primero.js'
+import {reclamo} from './reclamo.js'
 import {ropero,personaDe} from './ropero.js'
 import {ropa} from './ropa.js'
 import {casas,llegadaCasa,puertaVisita} from './casas.js'
@@ -373,11 +375,19 @@ function ofrecerAuto(){
 }
 const llegada=aparicion({calle:(x,z)=>calleCercana(x,z)[0],eje:ejeCercano,bloqueado:(x,z,r)=>blocked(x,z,r,null,true),
  cabe:(x,z,a)=>!cabeAuto(x,z,a,cars[0],0)})
-// El cupé espera junto a quien empieza, salvo que esté guardado en un garaje.
+// El vehículo que se escogió al empezar espera junto a quien juega.
 function traerCupe(q=llegada.cupe(p.x,p.z)){
- const c=cars[0]
- if(!q||c.garaje||p.seat===c)return false
- Object.assign(c,{desplazado:false,bahia:false,salud:100,apoyo:0,inclinacionVial:undefined,contacto:0})
+ const tipo=elegido()
+ if(!q||!tipo)return false
+ if(tipo==='moto'){
+  const m=p.movilidad.monturas.find(m=>m.id===4)
+  if(!m||p.seat===m)return false
+  Object.assign(m,{x:q.x,z:q.z,a:q.a,px:null,pz:null,nivel:0,vuelco:null,apoyo:0,inclinacionVial:undefined,tomado:false});posePiloto(m);m.obj.visible=true
+  return true
+ }
+ const c=cars.find(c=>c.venta==='primero')
+ if(!c||c.garaje||p.seat===c)return false
+ Object.assign(c,{oculto:false,desplazado:true,bahia:false,salud:100,apoyo:0,inclinacionVial:undefined,contacto:0})
  ubicarAuto(c,q.x,q.z,q.a);c.obj.visible=true
  return true
 }
@@ -549,7 +559,7 @@ const malos=enemigos({T,scene,p,altura,salud:jugadorSalud,despejado,objetivoY,
 const ley=policia({T,scene,p,altura,say,hud:$('#hud'),salud:jugadorSalud,enemigos:malos,ruidos,
  despejado,accesible,alCapturar:()=>{mision.fallar(tr('Te capturaron'));camello.fallar();volver()},armado:()=>jugador.estado.arma>0})
 const mision=misiones({T,scene,p,altura,say,hud:$('#hud'),gente,alCompletar:id=>{uso.encargo(id);celular.conducta(3)}})
-const camello=trabajos({T,scene,p,altura,say,hud:$('#hud'),gente,paradas:paradasCiudad,ocupado:()=>mision.activa,buscado:()=>ley.estrellas,alPagar:()=>celular.conducta(2)})
+const camello=trabajos({T,scene,p,altura,say,hud:$('#hud'),gente,paradas:paradasCiudad,ocupado:()=>mision.activa,buscado:()=>ley.estrellas,alPagar:()=>celular.conducta(2),alEntregar:d=>celular.entrega(d)})
 const red=multijugador({T,scene,p,altura,piso,say,hud:$('#hud'),salud:jugadorSalud,sonar:(id,pos)=>{ruidos.disparo(id,pos);alarma(pos.x,pos.z)},liberar:stop,
  ir:(x,z,a,nombre)=>paused||hogar.ocupado||jugadorSalud.muerto||mision.activa?say(tr('Termina lo que estás haciendo para ir')):viajar(x,z,a,.13,nombre)})
 const mecanica=taller({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),auto:()=>ultimoAuto,reparar:c=>desgasteAutos.reparar(c),ley,alPagar:()=>ruidos.compra()})
@@ -575,8 +585,10 @@ const jugador=accion({T,scene,camera,p,contacto,altura,bloqueo:blocked,piso,say,
 const vestuario=ropa({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),vestir:id=>jugador.vestir(id),alComprar:()=>ruidos.compra()})
 // Los cajeros quedan junto a los almacenes de ropa y las armerías.
 const cajeros=()=>[...vestuario.puntos(),...tienda.puntos()].map(q=>({x:q.x,z:q.z,nombre:q.nombre,color:'#3ddc84'}))
-const celular=banco({say,p,estrellas:()=>ley.estrellas,activo:()=>!paused,curar:n=>jugadorSalud.curar(n),vida:()=>jugadorSalud.vida,cajeros,
+const celular=banco({say,p,estrellas:()=>ley.estrellas,activo:()=>!paused,curar:n=>jugadorSalud.curar(n),cajeros,trabajo:camello,
  marcar:(nombre,x,z)=>navegacion.marcar(nombre,x,z),liberar:()=>raton?.soltar(),alPagar:()=>ruidos.compra()})
+const reclamos=reclamo({hud:$('#hud'),say,p,liberar:()=>raton?.soltar(),conducta:n=>celular.conducta(n)})
+if(!vuelo)elegirPrimero({hud:$('#hud'),liberar:()=>raton?.soltar(),alElegir:()=>traerCupe()})
 const hogar=casas({flota:()=>garaje,parqueo,hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),p,auto:()=>ultimoAuto,curar:n=>jugadorSalud.curar(n),alPagar:()=>ruidos.compra(),
  mundo:{T,scene,mats,altura,piso,camera,renderer,jugador,invalidar:()=>suavizado.invalidar(),
   puede:()=>viajando||jugadorSalud.muerto?tr('Espera a llegar'):ley.estrellas?tr('Con la policía detrás no te dejan subir'):null}})
@@ -863,7 +875,6 @@ function pause(){
  sincronizarAudio()
 }
 $('#menu').onclick=$('#close').onclick=pause;$('#help').onclick=e=>{if(e.target===$('#help'))pause()}
-$('#reset').onclick=()=>{pause();volver()}
 $('#sonidoMando').onclick=audio
 $('#zoomMando').oninput=e=>{escalaMini=Number(e.target.value)}
 $('#mapaMando').onclick=()=>{pause();$('#mini').click()}
@@ -1249,6 +1260,11 @@ function tick(now){
    if(golpe.caida&&!golpe.parqueada&&golpe.fuerza>=7&&!red.activo)ley.crimen('peaton')
    if(golpe.caida)p.movilidad.susto={x:golpe.x,z:golpe.z,hasta:p.movilidad.reloj+1.32}
    p.golpeUrbano=null
+  }
+  if(p.chocados){
+   const {carros,fuerza}=p.chocados,q=carros.find(q=>!q.tomado&&traffic.includes(q))
+   if(q)reclamos.iniciar(q,fuerza)
+   p.chocados=null
   }
   p.impacto=0
   p.nivel=piso.offset

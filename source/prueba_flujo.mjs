@@ -7,7 +7,7 @@ const {sin,cos,abs,hypot,PI}=Math
 const {cars,traffic,moveTraffic,mostrarAutos,scene}=prueba(true)
 mostrarAutos(p,.016)
 scene.updateMatrixWorld()
-assert.equal(cars.length,36)
+assert.equal(cars.length,37)
 assert.equal(cars[0].num,'KRY 416')
 assert.equal(cars.at(-1).num,'HMT 818')
 assert.equal(traffic.length,40)

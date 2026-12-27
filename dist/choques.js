@@ -225,6 +225,8 @@ export function conducir(p,x,z,a,piso,dt){
  if(plan.size){
   const fuerza=aplicar()
   p.impacto=max(p.impacto||0,fuerza)
+  // Para el reclamo del conductor (reclamo.js): solo al primer contacto y con golpe de verdad.
+  if(!c.contacto&&fuerza>2)p.chocados={carros:[...plan.keys()],fuerza}
   // Un solo intercambio de impulso al primer contacto. Al seguir acelerando
   // hay resistencia al empuje, sin anular la velocidad en cada subpaso.
   if(!c.contacto)p.v*=1-min(.48,.32*fuerza/max(.1,v))

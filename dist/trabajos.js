@@ -50,7 +50,7 @@ const CLAVE='bogotown.trabajos',AZUL=0x35d0ff,COLOR='#35d0ff'
 const RADIO=10,QUIETO=1.3
 const azar=l=>l[Math.floor(Math.random()*l.length)]
 
-export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>false,buscado=()=>0,alPagar}){
+export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>false,buscado=()=>0,alPagar,alEntregar}){
  let registro={}
  try{registro=JSON.parse(localStorage.getItem(CLAVE))||{}}catch{}
  const totales={viajes:registro.viajes|0,ganado:registro.ganado||0,racha:registro.racha|0}
@@ -213,7 +213,10 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
   const a=!cfg.hospital&&destino.fijo&&anden(destino)
   if(a&&cliente)parar(cliente,a.x,a.z)
   say('+'+pesos(pago)+nota+(bono?' · '+tr('racha ×{n}',{n:racha}):'')+' · '+tr(azar(cfg.llega)))
-  fase='pausa';pausa=2.6;colocar(null)
+  // El celular pregunta por el siguiente; sin él, los viajes se encadenan solos.
+  colocar(null)
+  if(alEntregar?.({tipo:t,pago}))fase='libre'
+  else{fase='pausa';pausa=2.6}
  }
  function empezar(){
   if(!p.seat||p.seat.avion)return say(segun(tr('Súbete a un taxi, una moto o un carro para trabajar (K).'),tr('Súbete a un taxi, una moto o un carro para trabajar (Cruceta ↓).')))
@@ -243,7 +246,7 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
    const cfg=oficio(),llevar=fase==='llevar'
    const resta=llevar&&limite?Math.ceil(limite-reloj):null
    const tiempo=resta===null?'':`<span class="tiempo${resta<=12?' apurado':''}">⏱ ${resta<0?tr('tarde'):Math.floor(resta/60)+':'+String(resta%60).padStart(2,'0')}</span>`
-   const obj=fase==='pausa'?tr('Buscando el siguiente viaje…'):fuera>0?tr('Vuelve al vehículo ({n} s)',{n:Math.ceil(15-fuera)}):
+   const obj=fase==='libre'||fase==='pausa'?tr('Buscando el siguiente viaje…'):fuera>0?tr('Vuelve al vehículo ({n} s)',{n:Math.ceil(15-fuera)}):
     llevar?tr('{tarea} a {d}',{tarea:tr(cfg.llevar),d:nombreDe(destino)}):tr(cfg.recoger)
    html=`<b>${tr(cfg.nombre)}${racha?' · '+tr('racha {n}',{n:racha}):''}</b><div class="obj">${obj}</div><div class="meta"><span>${dist!=null?Math.round(dist)+' m':''}</span>${tiempo}<span>${pesos(turno.ganado)}</span></div>`
   }
@@ -263,6 +266,7 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
   if(carro.salud===0)return terminar(tr('Se te varó el vehículo'))
   const k=1+.12*Math.sin(now/260)
   aro.scale.set(k,k,k);columna.material.opacity=.2+.1*Math.sin(now/400)
+  if(fase==='libre'){pintar();return}
   if(fase==='pausa'){
    pausa-=dt
    if(pausa<=0)nuevoViaje()
@@ -292,17 +296,24 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
  api.choque=v=>{if(t&&fase==='llevar'&&v>4){golpes++;if(t!=='domicilio'&&golpes<4)say(tr('¡Uy, con cuidado!'))}}
  api.fallar=()=>{if(t)terminar(tr('Se acabó el turno'))}
  api.alternar=alternar
+ api.siguiente=()=>{if(t&&fase==='libre'){nuevoViaje();pintar()}}
+ // Lo que muestra el celular: el oficio del turno o, sin turno, el del vehículo en que se va.
+ api.info=()=>{
+  const tipo=t||(p.seat&&!p.seat.avion?tipoDe(p.seat):null),meta=api.meta
+  return {tipo,fase,ganado:turno.ganado,viajes:turno.viajes,metros:meta?Math.round(Math.hypot(meta.x-p.x,meta.z-p.z)):null,
+   tarea:!meta?'':fase==='recoger'?tr(oficio().recoger):tr('{tarea} a {d}',{tarea:tr(oficio().llevar),d:nombreDe(destino)})}
+ }
  // A dónde hay que ir ahora: a recoger o a entregar.
- Object.defineProperty(api,'meta',{get:()=>!t||fase==='pausa'?null:fase==='recoger'?origen:destino})
+ Object.defineProperty(api,'meta',{get:()=>!t||fase==='pausa'||fase==='libre'?null:fase==='recoger'?origen:destino})
  Object.defineProperty(api,'activo',{get:()=>!!t})
  api.mini=(map,scale)=>{
   api.sucio=!!t
-  if(!t||fase==='pausa')return
+  if(!t||fase==='pausa'||fase==='libre')return
   const d=fase==='recoger'?origen:destino
   puntoMini(map,p,d.x,d.z,scale,COLOR)
  }
  api.puntos=()=>{
-  if(!t||fase==='pausa')return []
+  if(!t||fase==='pausa'||fase==='libre')return []
   const d=fase==='recoger'?origen:destino
   return [{x:d.x,z:d.z,nombre:fase==='recoger'?tr('Recogida'):tr('Destino'),color:COLOR}]
  }

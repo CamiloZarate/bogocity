@@ -9,11 +9,17 @@ const CLAVE='bogotown.banco'
 const PLAZO=30*60      // segundos de juego para pagar
 const ENVIO=3000,DEMORA=20,ALCANCE=14,RETIRO=50000
 const MENU=['tinto','frutas','parrilla','helados','obleas']
-const APPS=[
- ['banco','Banco','linear-gradient(#34d058,#0f8a3c)','<path d="M3 9l9-5 9 5M5 10v7M10 10v7M14 10v7M19 10v7M3 20h18"/>'],
- ['domicilios','Domicilios','linear-gradient(#ffb340,#f0650a)','<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.500 17h7l1-7h-3M16 10l-.5-4H13M3 13h7v4"/>'],
- ['cajeros','Cajeros','linear-gradient(#3aa0ff,#0a56d6)','<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/>']
-]
+const DIBUJOS={
+ banco:'<path d="M3 9l9-5 9 5M5 10v7M10 10v7M14 10v7M19 10v7M3 20h18"/>',
+ comida:'<path d="M5 3v6a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1-3 4-3 7h3v11"/>',
+ moto:'<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h7l1-7h-3M16 10l-.5-4H13M3 13h7v4"/>',
+ carro:'<path d="M3 17v-5l2.5-5h13l2.5 5v5M3 12h18M3 17h18M6 17v2M18 17v2M7 14.5h1M16 14.5h1"/>',
+ cajeros:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/>'
+}
+const FONDOS={banco:'linear-gradient(#34d058,#0f8a3c)',comida:'linear-gradient(#ff6b8a,#d81b60)',moto:'linear-gradient(#ffb340,#f0650a)',carro:'linear-gradient(#b07bff,#6a2fd8)',cajeros:'linear-gradient(#3aa0ff,#0a56d6)'}
+const PLATOS={tinto:'☕',frutas:'🍓',parrilla:'🫓',helados:'🍦',obleas:'🧇'}
+// En moto o bici la aplicación de trabajo es Domicilios; en carro, Servicios. A pie se pide comida.
+export const oficioApp=tipo=>!tipo?null:tipo==='domicilio'?{nombre:'Domicilios',icono:'moto',uno:'domicilio'}:{nombre:'Servicios',icono:'carro',uno:'servicio'}
 const acotar=n=>Math.max(0,Math.min(100,n))
 
 // Las cuentas, sin interfaz (así se prueban).
@@ -77,9 +83,9 @@ export function cuenta(plata,almacen){
  return c
 }
 
-export function banco({say,p,estrellas,activo,curar,vida,cajeros,marcar,liberar,alPagar}){
+export function banco({say,p,estrellas,activo,curar,cajeros,marcar,liberar,alPagar,trabajo}){
  const c=cuenta(arsenal,localStorage),{e}=c
- let pantalla='inicio',pedido=null,antes=0,limpio=0,sinGuardar=0
+ let pantalla='inicio',pedido=null,antes=0,limpio=0,sinGuardar=0,entregado=null,buscar=0,guardarlo=0
  const estilo=document.createElement('style')
  estilo.textContent=`#celular{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:14px;z-index:5;width:286px;height:min(580px,calc(100dvh - 28px));
   display:flex;flex-direction:column;box-sizing:border-box;padding:0 14px 6px;border-radius:50px;background:#000;color:#fff;font:14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;pointer-events:auto;
@@ -103,7 +109,18 @@ export function banco({say,p,estrellas,activo,curar,vida,cajeros,marcar,liberar,
   #celular .icono svg{width:32px;height:32px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   #celular .tarjeta{padding:13px 14px;border-radius:18px;background:#1c1c1e}#celular .tarjeta big{display:block;margin:2px 0;font-size:27px;font-weight:800;letter-spacing:-.02em}
   #celular .fila{display:flex;gap:6px}#celular .fila button{flex:1;padding:11px 4px;background:#0a84ff}#celular small{color:#aeaeb2}
-  #celular .principal{background:#0a84ff}
+  #celular .principal{background:#0a84ff}#celular .grande{padding:15px;font-size:15px;border-radius:16px}
+  #celular .saldo{background:linear-gradient(135deg,#0a84ff,#5e5ce6)}#celular .saldo small{color:#ffffffc7}
+  #celular .linea{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0}
+  #celular .barraPuntos{height:8px;margin:6px 0 9px;border-radius:5px;background:#ffffff26;overflow:hidden}#celular .barraPuntos i{display:block;height:100%}
+  #celular .seccion{padding:4px 4px 0;font-size:12px;color:#8e8e93;text-transform:uppercase;letter-spacing:.06em}
+  #celular .renglon{display:flex;align-items:center;gap:11px;text-align:left;padding:10px 12px}#celular .renglon i{font-style:normal;font-size:22px}
+  #celular .renglon span{flex:1;min-width:0}#celular .renglon b,#celular .renglon small{display:block}#celular .renglon b::first-letter{text-transform:uppercase}#celular .renglon em{font-style:normal;color:#aeaeb2}
+  #celular .hecho{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:20px 14px}
+  #celular .girando{width:34px;height:34px;border-radius:50%;border:4px solid #ffffff2e;border-top-color:#0a84ff;animation:girarCelular .8s linear infinite}@keyframes girarCelular{to{transform:rotate(1turn)}}
+  #celular .chulo{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#30d158;font-size:30px;font-weight:800}
+  #celular .titulo{display:block;font-size:18px;margin:2px 0}
+  #celular .doble{display:grid;grid-template-columns:1fr 1fr;text-align:center}#celular .doble b{display:block;font-size:18px}
   #celular .casa{flex:none;align-self:center;width:120px;height:18px;padding:0;background:none;position:relative}
   #celular .casa::after{content:'';position:absolute;left:0;right:0;top:7px;height:5px;border-radius:3px;background:#fff}
   #abrirCelular{position:relative}#abrirCelular kbd{position:absolute;right:-3px;bottom:-3px;min-width:18px;padding:1px 4px;border-radius:6px;background:#fff;color:#111;font:800 11px system-ui}
@@ -136,20 +153,49 @@ export function banco({say,p,estrellas,activo,curar,vida,cajeros,marcar,liberar,
   const b=document.createElement('button');b.textContent=texto;b.disabled=!puede
   b.onclick=()=>{al();pintar()};donde.append(b);return b
  }
+ const cuadro=icono=>'<span class="icono" style="background:'+FONDOS[icono]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+DIBUJOS[icono]+'</svg></span>'
+ // Un renglón de lista: dibujo, nombre con detalle y dato a la derecha.
+ function fila(b,dibujo,nombre,detalle,dato){
+  b.classList.add('renglon')
+  b.innerHTML='<i></i><span><b></b><small></small></span><em></em>'
+  b.querySelector('i').textContent=dibujo;b.querySelector('b').textContent=nombre;b.querySelector('small').textContent=detalle;b.querySelector('em').textContent=dato
+ }
  const lejos=()=>cajeros().map(q=>({...q,d:Math.hypot(q.x-p.x,q.z-p.z)})).sort((a,b)=>a.d-b.d)
  const distancia=d=>d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'
  const PANTALLAS={
   inicio(){
-   const apps=nodo('apps','')
-   for(const [id,nombre,fondo,dibujo] of APPS){
+   const apps=nodo('apps',''),oficio=oficioApp(trabajo.info().tipo)
+   const lista=[['banco','Banco','banco'],oficio?['trabajo',oficio.nombre,oficio.icono]:['comida','Comida','comida'],['cajeros','Cajeros','cajeros']]
+   for(const [id,nombre,icono] of lista){
     const b=accion('',()=>{pantalla=id},true,apps)
-    b.innerHTML='<span class="icono" style="background:'+fondo+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+dibujo+'</svg></span>'
+    b.innerHTML=cuadro(icono)
     b.append(tr(nombre))
    }
   },
+  trabajo(){
+   const q=trabajo.info(),oficio=oficioApp(q.tipo)
+   if(!oficio){pantalla='inicio';return PANTALLAS.inicio()}
+   const domicilio=oficio.uno==='domicilio'
+   if(q.fase==='libre'){
+    nodo('tarjeta hecho',`<div class="chulo">✓</div><small>${tr(domicilio?'¡Domicilio entregado!':'¡Servicio terminado!')}</small><big>+${pesos(entregado?.pago||0)}</big>`)
+    nodo('tarjeta doble',`<div><small>${tr('Turno')}</small><b>${pesos(q.ganado)}</b></div><div><small>${tr(domicilio?'Entregas':'Viajes')}</small><b>${q.viajes}</b></div>`)
+    nodo('tarjeta hecho',`<div class="girando"></div><b class="titulo">${tr(domicilio?'Buscando el siguiente domicilio…':'Buscando el siguiente servicio…')}</b>`)
+    accion(tr('Terminar turno'),()=>trabajo.alternar())
+   }else if(q.fase){
+    nodo('tarjeta',`<small>${tr(q.fase==='recoger'?'Vas a recoger':'Vas a entregar')}</small><b class="titulo">${q.tarea||tr('Buscando el siguiente viaje…')}</b>${q.metros==null?'':`<big>${distancia(q.metros)}</big>`}<small>${tr('Sigue la ruta marcada en el mapa.')}</small>`)
+    nodo('tarjeta doble',`<div><small>${tr('Turno')}</small><b>${pesos(q.ganado)}</b></div><div><small>${tr(domicilio?'Entregas':'Viajes')}</small><b>${q.viajes}</b></div>`)
+    accion(tr('Terminar turno'),()=>trabajo.alternar())
+   }else{
+    nodo('tarjeta hecho',`${cuadro(oficio.icono)}<b class="titulo">${tr(oficio.nombre)}</b><small>${tr(domicilio?'Recoge pedidos y entrégalos contra el reloj.':'Recoge pasajeros y llévalos a su destino.')}</small>`)
+    accion(tr('Empezar turno'),()=>{trabajo.alternar();if(trabajo.info().fase)cerrar()}).className='principal grande'
+   }
+  },
   banco(){
-   nodo('tarjeta',`<small>${tr('En el banco')}</small><big>${pesos(e.ahorro)}</big><small>${tr('Efectivo')}: ${pesos(arsenal.plata)}</small>`)
-   nodo('tarjeta',`<small>${tr('Puntaje ciudadano')}</small><big>${Math.round(e.puntos)} / 100</big><small>${tr('Cupo disponible')}: ${pesos(c.libre())} · ${tr('interés {n} %',{n:c.interes()})}</small>`)
+   nodo('tarjeta saldo',`<small>${tr('En el banco')}</small><big>${pesos(e.ahorro)}</big><small>${tr('Efectivo')}: ${pesos(arsenal.plata)}</small>`)
+   const puntos=Math.round(e.puntos),color=puntos<20?'#ff453a':puntos<60?'#ffd60a':'#30d158'
+   nodo('tarjeta',`<div class="linea"><small>${tr('Puntaje ciudadano')}</small><b>${puntos} / 100</b></div><div class="barraPuntos"><i style="width:${puntos}%;background:${color}"></i></div>
+    <div class="linea"><small>${tr('Cupo disponible')}</small><b>${pesos(c.libre())}</b></div><div class="linea"><small>${tr('Interés')}</small><b>${c.interes()}&nbsp;%</b></div>`)
+   if(c.libre()>=10000)nodo('seccion',tr('Pedir préstamo'))
    const libre=c.libre()
    if(libre>=10000){
     const fila=nodo('fila','')
@@ -163,14 +209,15 @@ export function banco({say,p,estrellas,activo,curar,vida,cajeros,marcar,liberar,
     accion(tr('Pagar deuda'),()=>{const n=c.pagar();if(n){alPagar?.();say(tr('Pagaste {plata}',{plata:pesos(n)}))}},arsenal.plata>0||e.ahorro>0).className='principal'
    }
   },
-  domicilios(){
-   if(pedido)nodo('tarjeta',tr('Tu pedido llega en {n} s',{n:Math.ceil(pedido.falta)}))
+  comida(){
+   if(pedido)nodo('tarjeta saldo',`<small>${tr('Tu pedido llega en {n} s',{n:Math.ceil(pedido.falta)})}</small><div class="barraPuntos"><i style="width:${100-pedido.falta/DEMORA*100}%;background:#fff"></i></div>`)
    for(const id of MENU){
     const q=COMIDAS[id],precio=q.precio+ENVIO
-    accion(tr(q.nombre)+' · +'+q.vida+' ♥ · '+pesos(precio),()=>{
+    const b=accion('',()=>{
      if(!arsenal.pagar(precio)){say(tr('No te alcanza para {comida} ({precio})',{comida:tr(q.nombre),precio:pesos(precio)}));return}
      pedido={q,falta:DEMORA};alPagar?.()
     },!pedido)
+    fila(b,PLATOS[id],tr(q.nombre),'+'+q.vida+' ♥',pesos(precio))
    }
    nodo('tarjeta','<small>'+tr('Incluye el domicilio. Se paga en efectivo.')+'</small>')
   },
@@ -183,7 +230,8 @@ export function banco({say,p,estrellas,activo,curar,vida,cajeros,marcar,liberar,
     accion(tr('Retirar {plata}',{plata:pesos(RETIRO)}),()=>c.retirar(RETIRO),e.ahorro>0,fila)
     accion(tr('Retirar todo'),()=>c.retirar(e.ahorro),e.ahorro>0,fila)
    }else nodo('tarjeta',tr('Acércate a un cajero para consignar o retirar.'))
-   for(const q of lista.slice(0,5))accion('🏧 '+q.nombre+' · '+distancia(q.d),()=>{marcar(tr('Cajero')+' · '+q.nombre,q.x,q.z);say(tr('Cajero marcado en el mapa'))})
+   nodo('seccion',tr('Toca uno para marcarlo en el mapa'))
+   for(const q of lista.slice(0,5))fila(accion('',()=>{marcar(tr('Cajero')+' · '+q.nombre,q.x,q.z);say(tr('Cajero marcado en el mapa'));cerrar()}),'🏧',q.nombre,distancia(q.d),'›')
   }
  }
  function pintar(){
@@ -191,12 +239,14 @@ export function banco({say,p,estrellas,activo,curar,vida,cajeros,marcar,liberar,
   atras.hidden=pantalla==='inicio';titulo.parentNode.hidden=pantalla==='inicio'
   caja.classList.toggle('enInicio',pantalla==='inicio')
   hora.textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).replace(/\s?[ap]\.?\s?m\.?/i,'')
-  titulo.textContent=tr({inicio:'Celular',banco:'Banco',domicilios:'Domicilios',cajeros:'Cajeros'}[pantalla])
+  titulo.textContent=tr({inicio:'Celular',banco:'Banco',comida:'Comida',cajeros:'Cajeros',trabajo:oficioApp(trabajo.info().tipo)?.nombre||'Celular'}[pantalla])
   cuerpo.textContent=''
   PANTALLAS[pantalla]()
  }
 
- // Una vez por segundo de juego: plazos, pedidos y conducta.
+ // Tocar el celular deja de cerrarlo solo.
+ caja.addEventListener('pointerdown',()=>{guardarlo=0})
+ // Una vez por segundo de juego: plazos, pedidos, búsqueda del siguiente y conducta.
  setInterval(()=>{
   if(!activo())return
   const n=estrellas()
@@ -204,13 +254,18 @@ export function banco({say,p,estrellas,activo,curar,vida,cajeros,marcar,liberar,
   antes=n
   // Tres minutos seguidos sin líos también suman.
   if(!n&&++limpio>=180){limpio=0;c.conducta(1)}
+  // El siguiente se busca solo; al encontrarlo se muestra unos segundos y el celular se guarda.
+  if(buscar&&!--buscar){trabajo.siguiente();if(pantalla==='trabajo'){pintar();guardarlo=6}}
+  else if(guardarlo&&!--guardarlo&&pantalla==='trabajo')cerrar()
   if(c.pasar(1))say(tr('Se venció tu préstamo: subió la deuda y bajó tu puntaje'))
   else if(e.deuda&&++sinGuardar>=15){sinGuardar=0;c.guardar()}
   if(pedido&&--pedido.falta<=0){
    const {q}=pedido;pedido=null;curar(q.vida)
    say(tr('Llegó tu domicilio: {comida} · +{vida} de vida',{comida:tr(q.nombre),vida:q.vida}))
    pintar()
-  }else if(pedido&&pantalla==='domicilios')pintar()
+  }else if(pedido&&pantalla==='comida'||pantalla==='trabajo'&&trabajo.info().fase!=='libre')pintar()
  },1000)
- return {conducta:c.conducta,cerrar}
+ // Al terminar un servicio el celular sale solo, buscando el siguiente.
+ const entrega=d=>{entregado=d;buscar=4;guardarlo=0;pantalla='trabajo';caja.hidden=false;setTimeout(pintar);return true}
+ return {conducta:c.conducta,cerrar,entrega}
 }

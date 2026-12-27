@@ -246,6 +246,8 @@ export function banco({say,p,estrellas,activo,curar,cajeros,marcar,liberar,alPag
   PANTALLAS[pantalla]()
  }
 
+ // Tocar fuera del celular lo cierra: en pantallas pequeñas tapa su propio botón.
+ addEventListener('pointerdown',ev=>{if(!caja.hidden&&!caja.contains(ev.target)&&!boton.contains(ev.target))cerrar()},true)
  // Tocar el celular deja de cerrarlo solo.
  caja.addEventListener('pointerdown',()=>{guardarlo=0})
  // Una vez por segundo de juego: plazos, pedidos, búsqueda del siguiente y conducta.

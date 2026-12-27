@@ -90,7 +90,8 @@ export function mirada(view,{disponible,mover,cambiar,pausar,limpia}){
 // Convención de la cámara del juego. El azimut positivo gira hacia la
 // derecha. En carro la vista tiene un azimut independiente del vehículo.
 export function orientar(p,dx,dy,tactil){
- const k=tactil?-3.35/Math.min(innerWidth,innerHeight+350):.00215
+ // Con el dedo, la vista va hacia donde se arrastra: arriba mira arriba.
+ const k=tactil?3.35/Math.min(innerWidth,innerHeight+350):.00215
  if(p.seat)p.aim+=dx*k
  else p.a+=dx*k
  p.pitch=Math.min(p.seat?.41:1.45,Math.max(p.seat?-.46:-1.28,p.pitch-dy*k))

@@ -35,3 +35,24 @@ body.driving #accion73{display:none}
  #toast{top:20%}
 }
 @media(min-width:731px) and (max-width:900px) and (pointer:fine){#hint{display:none}#action kbd{display:inline-block}}
+/* Botones táctiles: más grandes, con relieve y respuesta al toque. */
+@media(pointer:coarse){
+ #dedos{gap:12px}
+ #dedos button{width:66px;height:66px;border:2px solid #ffffff4d;background:linear-gradient(165deg,#31474fe0,#0c171be8);box-shadow:0 7px 16px #0008,inset 0 1px 0 #ffffff3d;font-size:11px;font-weight:800;transition:transform .08s}
+ #dedos button svg{width:27px;height:27px}
+ #dedos #golpear{width:82px;height:82px;color:#fff;background:linear-gradient(160deg,#ffa23d,#ff3d81);border-color:#ffffff8c;font-size:12px}
+ #golpear svg{width:33px;height:33px}
+ #dedos button:active,#dedos button.held,#pedals button:active,#flechas button:active{transform:scale(.9);filter:brightness(1.25)}
+ #equipo{border-radius:999px;padding:5px;background:#0c171bd9;box-shadow:0 6px 16px #0007}
+ #equipo button{border-radius:999px;width:46px}
+ #action{background:linear-gradient(135deg,#ff9a3d,#ff3d81);color:#fff;border:2px solid #ffffff66;font-weight:800;box-shadow:0 8px 20px #0008}
+ #pad{width:128px;height:128px;border:2px solid #ffffff59;background:radial-gradient(circle,#31474f80,#0c171bb0);box-shadow:0 7px 18px #0007,inset 0 0 0 10px #ffffff0d}
+ #stick{width:54px;height:54px;background:linear-gradient(160deg,#fff,#cfdadd);box-shadow:0 4px 12px #0009}
+ #flechas button{border:2px solid #ffffff4d;background:linear-gradient(165deg,#31474fe0,#0c171be8);box-shadow:0 7px 16px #0008,inset 0 1px 0 #ffffff3d;color:#fff;transition:transform .08s}
+ #pedals button{border:2px solid #ffffff4d;background:linear-gradient(165deg,#c0392be6,#7d1f16ee);box-shadow:0 7px 16px #0008,inset 0 1px 0 #ffffff3d;color:#fff;font-weight:800;transition:transform .08s}
+ #pedals #go{background:linear-gradient(165deg,#3ddc84,#16894a);color:#fff}
+}
+@media(pointer:coarse) and (max-height:480px){
+ #dedos button{width:58px;height:58px}#dedos #golpear{width:70px;height:70px}#golpear svg{width:28px;height:28px}
+ #pad{width:104px;height:104px}#stick{width:44px;height:44px}
+}

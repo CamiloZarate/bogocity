@@ -171,6 +171,9 @@ export function concesionario({hud,say,gente,liberar,alComprar,monturas,autos,bl
  arsenal.alCambiar(()=>{if(!caja.hidden)pintar()})
 
  return {
+  // Para retomar donde se quedó (lugar.js).
+  vehiculo:nombre=>propias.has(nombre)?venta.find(v=>v.nombre===nombre)?.q:null,
+  nombreDe:q=>venta.find(v=>v.q===q&&propias.has(v.nombre))?.nombre,
   // Para las casas: lo comprado, sacarlo del garaje y venderlo.
   tuyos:()=>venta.filter(v=>propias.has(v.nombre)).map(v=>({nombre:v.nombre,venta:reventa(v)})),
   sacar(nombre,L){

@@ -63,6 +63,7 @@ import {personajes,puntoMini} from './personajes.js'
 import {armeria} from './armeria.js'
 import {concesionario} from './concesionario.js'
 import {elegido,elegirPrimero} from './primero.js'
+import {leerLugar,anotar} from './lugar.js'
 import {reclamo} from './reclamo.js'
 import {ropero,personaDe} from './ropero.js'
 import {ropa} from './ropa.js'
@@ -285,6 +286,9 @@ if(!vista&&!probar&&!paseo&&(regreso||opciones.has('calle'))){
 const visita=!vuelo&&!inicio&&!vista&&!probar&&!paseo&&!opciones.has('calle')&&!opciones.has('lugar')?opciones.get('visita'):null
 const porteriaVisita=puertaVisita(visita)
 if(porteriaVisita)inicio=[porteriaVisita.x,porteriaVisita.z,porteriaVisita.a,.09]
+// Se retoma donde se quedó, salvo que un enlace pida otro sitio.
+const guardado=!vuelo&&!inicio&&!vista&&!probar&&!paseo&&!larga&&!opciones.has('lugar')&&!opciones.has('calle')&&!navigator.webdriver?leerLugar():null
+if(guardado&&interiorMapa(guardado.x,guardado.z))inicio=[guardado.x,guardado.z,guardado.a,.09]
 // Con casa propia se empieza en su puerta.
 let enCasa=false
 if(!vuelo&&!inicio&&!vista&&!probar&&!paseo&&!larga&&!opciones.has('lugar')&&!opciones.has('calle')){
@@ -397,7 +401,7 @@ function aparecer(zona){
  Object.assign(p,{x:q.x,z:q.z,a:q.a,pitch:.13})
  return traerCupe(q.cupe)
 }
-if(!vuelo&&!(zonaInicial?aparecer(zonaInicial):enCasa&&traerCupe()))ofrecerAuto()
+if(!vuelo&&!guardado&&!(zonaInicial?aparecer(zonaInicial):enCasa&&traerCupe()))ofrecerAuto()
 let avioneta=null,trayendoAvioneta=null
 const armarAvioneta=m=>m.crear({T,scene,camera,p,altura,pendiente,cargarPagina,enMapa,say,hud:$('#hud'),invalidar:()=>suavizado.invalidar(),mats,audio:()=>sound?ac:null,alSiniestro:()=>aCabecera(),
  choca:m.choca({ciudad,altura,mats}),alEstrellarse:causa=>jugadorSalud.dañar(1e3,causa,true)})
@@ -1385,7 +1389,30 @@ function tick(now){
  if(!cargaInicial.hidden&&!viajando&&comprobarInicio())return
  requestAnimationFrame(tick)
 }
+// De vuelta al vehículo en que se iba. Uno prestado del tráfico se cambia por el propio.
+function retomar(){
+ if(!guardado)return
+ const {v}=guardado
+ if(!v){traerCupe();return}
+ const q=garaje.vehiculo(v)||(v==='moto'?p.movilidad.monturas.find(m=>m.id===4):cars.find(c=>c.venta==='primero'))
+ if(!q)return
+ if(q.ride){
+  Object.assign(q,{x:p.x,z:p.z,a:p.a,px:null,pz:null,oculto:false,vuelco:null,apoyo:0,inclinacionVial:undefined,tomado:true,nivel:0});q.obj.visible=true;posePiloto(q)
+ }else{
+  Object.assign(q,{oculto:false,desplazado:true,bahia:false,salud:100,apoyo:0,contacto:0,inclinacionVial:undefined});q.obj.visible=true;ubicarAuto(q,p.x,p.z,p.a)
+ }
+ Object.assign(p,{seat:q,x:q.x,z:q.z,a:q.a,pitch:0,steer:0,aim:0,v:0})
+ jugador.reiniciar();suavizado.invalidar();hood=false;updateUI()
+}
+function anotarLugar(){
+ const s=p.seat
+ if(!cargaInicial.hidden||viajando||vuelo||navigator.webdriver||hogar.ocupado||jugadorSalud.muerto||piso.enBus||piso.enTerminal||piso.offset>.3||s?.avion||s?.tm||s?.bus)return
+ anotar(p,s?garaje.nombreDe(s)??(s.ride?'moto':'carro'):null)
+}
+setInterval(anotarLugar,4000)
+addEventListener('antesDeGuardar',anotarLugar)
 await prepararInicio()
+retomar()
 let precalentado=null,arranque=performance.now(),estables=0,programas=-1,cuadrosInicio=0
 then=arranque
 tick(arranque)

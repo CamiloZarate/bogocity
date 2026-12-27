@@ -1,6 +1,7 @@
 // El panel de ajustes antes de empezar. Sale antes de pedir juego.js y sólo escribe las preferencias
 // que el juego ya lee al cargar: así lo escogido vale desde la primera cuadra, sin recargar.
 import {tr} from './idioma.js'
+import {tarjetaInstalar} from './instalar.js'
 import {leerEnlace,guardarMusica} from './miMusica.js'
 import {CLIENTE,cargarGoogle,conectar,perfil,hayPermiso,guardando,salir} from './nube.js'
 const pesos=n=>'$'+Math.round(n||0).toLocaleString('es-CO')
@@ -166,8 +167,9 @@ export function panelInicio(doc=document){
  try{saltar=sessionStorage.getItem(SIN_PANEL)==='1'||localStorage.getItem(LISTO)==='1';sessionStorage.removeItem(SIN_PANEL)}catch{}
  // Los enlaces de prueba o con calidad puesta, y los navegadores manejados por un guion, entran derecho.
  const guion=q.has('calidad')||q.has('pruebas')||navigator.webdriver
- if(saltar&&!guion&&CLIENTE&&perfil())return traerPartida(doc,panel,carga)
+ if(saltar&&!guion&&CLIENTE&&perfil()){tarjetaInstalar(doc,panel.querySelector('section'));return traerPartida(doc,panel,carga)}
  if(saltar||guion){panel.remove();return Promise.resolve()}
+ tarjetaInstalar(doc,panel.querySelector('section'))
  const movil=matchMedia('(pointer:coarse)').matches
  for(const nombre of ['calidad','ahorro']){
   let valor=null

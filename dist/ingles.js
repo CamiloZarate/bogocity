@@ -1,6 +1,16 @@
 // Interfaz en inglés: {texto en español: traducción}. La clave es el texto exacto que se pasa a tr().
 // Nombres de vías, lugares y personas se quedan en español. source/prueba_idioma.mjs revisa que no falte ninguna.
 export default {
+ "Toca el botón Compartir":"Tap the Share button",
+ "Elige «Agregar a inicio»":"Choose “Add to Home Screen”",
+ "Toca «Agregar» y abre BogoCity desde el ícono":"Tap “Add” and open BogoCity from its icon",
+ "En Safari, toca Compartir":"In Safari, click Share",
+ "Elige «Agregar al Dock»":"Choose “Add to Dock”",
+ "Abre el menú ⋮ del navegador":"Open the browser’s ⋮ menu",
+ "Toca «Instalar aplicación»":"Tap “Install app”",
+ "Instala BogoCity":"Install BogoCity",
+ "Pantalla completa y con su propio ícono, como una app.":"Full screen and with its own icon, like an app.",
+ "Instalar":"Install",
  "✓ Tu partida quedó guardada a las {hora}":"✓ Your game was saved at {hora}",
  "Faltó marcar la casilla de Google Drive, por eso no se puede guardar. Toca otra vez y márcala.":"The Google Drive box was not checked, so your game cannot be saved. Tap again and check it.",
  "En la ventana de Google marca la casilla de Drive: ahí se guarda tu progreso.":"In the Google window, check the Drive box: that is where your progress is saved.",

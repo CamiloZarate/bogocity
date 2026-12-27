@@ -11,7 +11,7 @@ const TOKEN='bogota.google'
 // Nombre y foto para saludar al jugador; se quedan en este equipo.
 export const PERFIL='bogotown.perfil'
 const CUENTA=PERMISO+' openid profile'
-export const CLAVES=['arsenal','misiones','casas','garaje','ropero','trabajos','nombre','musica','genero','banco','primero'].map(c=>'bogotown.'+c)
+export const CLAVES=['arsenal','misiones','casas','garaje','ropero','trabajos','nombre','musica','genero','banco','primero','lugar'].map(c=>'bogotown.'+c)
 
 export function partida(almacen){
  const datos={}
@@ -24,6 +24,8 @@ export function restaurar(almacen,datos){
   else almacen.removeItem(c)
  }
 }
+// Moverse por la ciudad no cuenta como haber jugado aparte: no hace preguntar cuál partida usar.
+const sinLugar=datos=>JSON.stringify({...datos,'bogotown.lugar':undefined})
 const hayAvance=datos=>['arsenal','misiones','casas','garaje'].some(c=>datos['bogotown.'+c])
 
 // Deja iguales este equipo y la nube. drive: {leer(), escribir(copia)}.
@@ -32,7 +34,7 @@ export async function sincronizar(drive,almacen,elegirNube,ahora=Date.now()){
  const nube=await drive.leer(),local=partida(almacen),vista=+almacen.getItem(MARCA)||0
  const marcar=(fecha,datos)=>{almacen.setItem(MARCA,fecha);almacen.setItem(COPIA,JSON.stringify(datos))}
  if(nube?.datos&&nube.fecha>vista){
-  const cambiado=!vista||almacen.getItem(COPIA)!==JSON.stringify(local)
+  const cambiado=!vista||sinLugar(JSON.parse(almacen.getItem(COPIA)||'null'))!==sinLugar(local)
   if(CLAVES.every(c=>nube.datos[c]===local[c])){marcar(nube.fecha,local);return 'subida'}
   if(!hayAvance(local)||!cambiado||await elegirNube(nube.datos,local)){
    restaurar(almacen,nube.datos);marcar(nube.fecha,partida(almacen))
@@ -108,6 +110,8 @@ const avisar=detail=>globalThis.dispatchEvent?.(new CustomEvent('nube',{detail})
 let subir=null
 // Sube lo último y suelta el permiso: al volver a entrar se pide el clic. false si no se pudo guardar.
 export async function salir(){
+ // El juego anota dónde va el jugador antes de subir.
+ globalThis.dispatchEvent?.(new Event('antesDeGuardar'))
  // Dos veces: la primera espera una subida que ya estuviera en camino.
  if(!subir||(await subir(),!await subir()))return false
  try{sessionStorage.removeItem(TOKEN)}catch{}

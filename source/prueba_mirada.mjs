@@ -74,7 +74,7 @@ p.a=0;p.pitch=0
 pulsar(0,'touch');assert.equal(drag,8)
 mover(190,122,9,'touch');assert.equal(p.a,0)
 mover(180,120,8,'touch')
-assert.ok(Math.abs(p.a+.67)<1e-9&&Math.abs(p.pitch-.1675)<1e-9)
+assert.ok(Math.abs(p.a-.67)<1e-9&&Math.abs(p.pitch+.1675)<1e-9)
 emitir(escena,'pointercancel',{pointerId:8})
 assert.ok(!m.activa&&!m.mirando)
 console.log('Mouse sin pulsar, clic, teclado, límites, carro, Escape, mapa, permisos y táctil correctos.')

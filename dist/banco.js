@@ -9,6 +9,11 @@ const CLAVE='bogotown.banco'
 const PLAZO=30*60      // segundos de juego para pagar
 const ENVIO=3000,DEMORA=20,ALCANCE=14,RETIRO=50000
 const MENU=['tinto','frutas','parrilla','helados','obleas']
+const APPS=[
+ ['banco','Banco','linear-gradient(#34d058,#0f8a3c)','<path d="M3 9l9-5 9 5M5 10v7M10 10v7M14 10v7M19 10v7M3 20h18"/>'],
+ ['domicilios','Domicilios','linear-gradient(#ffb340,#f0650a)','<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.500 17h7l1-7h-3M16 10l-.5-4H13M3 13h7v4"/>'],
+ ['cajeros','Cajeros','linear-gradient(#3aa0ff,#0a56d6)','<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/>']
+]
 const acotar=n=>Math.max(0,Math.min(100,n))
 
 // Las cuentas, sin interfaz (así se prueban).
@@ -76,26 +81,49 @@ export function banco({say,p,estrellas,activo,curar,vida,cajeros,marcar,liberar,
  const c=cuenta(arsenal,localStorage),{e}=c
  let pantalla='inicio',pedido=null,antes=0,limpio=0,sinGuardar=0
  const estilo=document.createElement('style')
- estilo.textContent=`#celular{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:16px;z-index:5;width:min(300px,calc(100vw - 32px));max-height:min(520px,calc(100dvh - 32px));
-  display:flex;flex-direction:column;box-sizing:border-box;padding:14px;border-radius:32px;border:6px solid #05080a;background:#15212a;color:#fff;font:14px system-ui;box-shadow:0 20px 50px #000a;pointer-events:auto}
-  #celular[hidden]{display:none}#celular header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-weight:700}
-  #celular .cuerpo{overflow:auto;display:flex;flex-direction:column;gap:8px;touch-action:pan-y}#celular button{border:0;border-radius:14px;padding:11px;background:#ffffff1c;color:#fff;font:600 14px system-ui;cursor:pointer}
-  #celular button:disabled{opacity:.4;cursor:default}#celular .apps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#celular .apps button{display:grid;gap:4px;justify-items:center;font-size:12px}#celular .apps b{font-size:28px}
-  #celular .tarjeta{padding:12px;border-radius:16px;background:#ffffff10}#celular .tarjeta big{display:block;font-size:24px;font-weight:800;color:#7dff9b}
-  #celular .fila{display:flex;gap:6px}#celular .fila button{flex:1;padding:10px 4px}#celular small{opacity:.75}`
+ estilo.textContent=`#celular{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:14px;z-index:5;width:286px;height:min(580px,calc(100dvh - 28px));
+  display:flex;flex-direction:column;box-sizing:border-box;padding:0 14px 6px;border-radius:50px;background:#000;color:#fff;font:14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;pointer-events:auto;
+  border:3px solid #8e8e93;box-shadow:0 0 0 7px #000,0 0 0 9px #5b5b60,0 24px 60px #000b;animation:subirCelular .28s cubic-bezier(.2,.8,.3,1)}
+  @keyframes subirCelular{from{transform:translateY(110%)}}
+  #celular.enInicio{background:linear-gradient(160deg,#3a1c71,#d76d77 55%,#ffaf7b)}
+  #celular[hidden]{display:none}
+  #celular::before,#celular::after{content:'';position:absolute;width:4px;border-radius:2px;background:#5b5b60}
+  #celular::before{left:-14px;top:110px;height:74px}#celular::after{right:-14px;top:140px;height:96px}
+  #celular .estado{flex:none;display:flex;justify-content:space-between;align-items:center;height:44px;padding:0 10px;font-weight:700;font-size:13px}
+  #celular .estado i{position:absolute;left:50%;top:10px;width:88px;height:26px;margin-left:-44px;border-radius:14px;background:#000}
+  #celular header[hidden]{display:none}#celular header{flex:none;display:flex;align-items:center;gap:6px;min-height:40px}#celular header span{font-size:24px;font-weight:800}
+  #celular .atras{background:none;color:#0a84ff;font-size:30px;line-height:1;padding:0 6px 4px 0}
+  #celular .cuerpo{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0;touch-action:pan-y;scrollbar-width:none}
+  #celular .cuerpo>*{flex:none}
+  #celular button{border:0;border-radius:14px;padding:12px;background:#1c1c1e;color:#fff;font:600 14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}
+  #celular button:disabled{opacity:.4;cursor:default}
+  #celular .apps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px;padding-top:12px}
+  #celular .apps button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;background:none;font-size:11px;font-weight:500;text-shadow:0 1px 3px #0008}
+  #celular .icono{display:grid;place-items:center;width:52px;height:52px;border-radius:13px;box-shadow:0 4px 10px #0004}
+  #celular .icono svg{width:32px;height:32px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #celular .tarjeta{padding:13px 14px;border-radius:18px;background:#1c1c1e}#celular .tarjeta big{display:block;margin:2px 0;font-size:27px;font-weight:800;letter-spacing:-.02em}
+  #celular .fila{display:flex;gap:6px}#celular .fila button{flex:1;padding:11px 4px;background:#0a84ff}#celular small{color:#aeaeb2}
+  #celular .principal{background:#0a84ff}
+  #celular .casa{flex:none;align-self:center;width:120px;height:18px;padding:0;background:none;position:relative}
+  #celular .casa::after{content:'';position:absolute;left:0;right:0;top:7px;height:5px;border-radius:3px;background:#fff}
+  #abrirCelular{position:relative}#abrirCelular kbd{position:absolute;right:-3px;bottom:-3px;min-width:18px;padding:1px 4px;border-radius:6px;background:#fff;color:#111;font:800 11px system-ui}
+  @media(pointer:coarse){#abrirCelular kbd{display:none}}
+  @media(max-height:480px){#celular{width:262px;border-radius:36px}#celular .estado{height:34px}#celular .estado i{top:6px;height:22px}#celular header{min-height:30px}#celular header span{font-size:19px}#celular .apps{padding-top:2px}}`
  document.head.appendChild(estilo)
  const caja=document.createElement('div');caja.id='celular';caja.hidden=true
  caja.setAttribute('role','dialog');caja.setAttribute('aria-label',tr('Celular'))
- caja.innerHTML='<header><button class="atras">‹</button><span></span><button class="salir">×</button></header><div class="cuerpo"></div>'
+ caja.innerHTML='<div class="estado"><time></time><i></i><svg width="42" height="12" viewBox="0 0 42 12" fill="currentColor" aria-hidden="true"><path d="M0 8h2.5v4H0zM4 5.5h2.5V12H4zM8 3h2.5v9H8zM12 0h2.5v12H12z"/><rect x="20" y="1" width="18" height="10" rx="3" fill="none" stroke="currentColor"/><rect x="22" y="3" width="12" height="6" rx="1.5"/><path d="M39.5 4v4c1.3-.6 1.3-3.4 0-4z"/></svg></div><header><button class="atras">‹</button><span></span></header><div class="cuerpo"></div><button class="casa salir"></button>'
  document.body.appendChild(caja)
- const cuerpo=caja.querySelector('.cuerpo'),titulo=caja.querySelector('header span'),atras=caja.querySelector('.atras')
+ const cuerpo=caja.querySelector('.cuerpo'),titulo=caja.querySelector('header span'),atras=caja.querySelector('.atras'),hora=caja.querySelector('time'),casa=caja.querySelector('.casa')
  const boton=document.createElement('button');boton.className='round';boton.id='abrirCelular';
  boton.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10.5 18.5h3"/></svg>';boton.setAttribute('aria-label',tr('Celular'))
+ boton.insertAdjacentHTML('beforeend','<kbd>N</kbd>');boton.title=tr('Celular')+' · N'
  document.querySelector('#tools').prepend(boton)
  const cerrar=()=>{caja.hidden=true}
  const abrir=()=>{pantalla='inicio';caja.hidden=false;liberar?.();pintar()}
  boton.onclick=()=>caja.hidden?abrir():cerrar()
- caja.querySelector('.salir').onclick=cerrar
+ casa.setAttribute('aria-label',tr('Inicio'));atras.setAttribute('aria-label',tr('Volver'))
+ casa.onclick=()=>{if(pantalla==='inicio')cerrar();else{pantalla='inicio';pintar()}}
  atras.onclick=()=>{pantalla='inicio';pintar()}
  addEventListener('keydown',ev=>{
   if(ev.repeat||/INPUT|TEXTAREA/.test(ev.target?.tagName))return
@@ -113,8 +141,10 @@ export function banco({say,p,estrellas,activo,curar,vida,cajeros,marcar,liberar,
  const PANTALLAS={
   inicio(){
    const apps=nodo('apps','')
-   for(const [id,icono,nombre] of [['banco','🏦','Banco'],['domicilios','🛵','Domicilios'],['cajeros','🏧','Cajeros']]){
-    const b=accion('',()=>{pantalla=id},true,apps);b.innerHTML='<b>'+icono+'</b>';b.append(tr(nombre))
+   for(const [id,nombre,fondo,dibujo] of APPS){
+    const b=accion('',()=>{pantalla=id},true,apps)
+    b.innerHTML='<span class="icono" style="background:'+fondo+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+dibujo+'</svg></span>'
+    b.append(tr(nombre))
    }
   },
   banco(){
@@ -130,7 +160,7 @@ export function banco({say,p,estrellas,activo,curar,vida,cajeros,marcar,liberar,
    }else if(!e.deuda)nodo('tarjeta',tr('Por ahora no hay préstamo para ti. Trabaja y no te metas en líos.'))
    if(e.deuda){
     nodo('tarjeta',`<small>${tr('Debes')}</small><big>${pesos(e.deuda)}</big><small>${tr('Quedan {n} min para pagar',{n:Math.ceil(e.plazo/60)})}</small>`)
-    accion(tr('Pagar deuda'),()=>{const n=c.pagar();if(n){alPagar?.();say(tr('Pagaste {plata}',{plata:pesos(n)}))}},arsenal.plata>0||e.ahorro>0)
+    accion(tr('Pagar deuda'),()=>{const n=c.pagar();if(n){alPagar?.();say(tr('Pagaste {plata}',{plata:pesos(n)}))}},arsenal.plata>0||e.ahorro>0).className='principal'
    }
   },
   domicilios(){
@@ -158,7 +188,9 @@ export function banco({say,p,estrellas,activo,curar,vida,cajeros,marcar,liberar,
  }
  function pintar(){
   if(caja.hidden)return
-  atras.style.visibility=pantalla==='inicio'?'hidden':''
+  atras.hidden=pantalla==='inicio';titulo.parentNode.hidden=pantalla==='inicio'
+  caja.classList.toggle('enInicio',pantalla==='inicio')
+  hora.textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).replace(/\s?[ap]\.?\s?m\.?/i,'')
   titulo.textContent=tr({inicio:'Celular',banco:'Banco',domicilios:'Domicilios',cajeros:'Cajeros'}[pantalla])
   cuerpo.textContent=''
   PANTALLAS[pantalla]()

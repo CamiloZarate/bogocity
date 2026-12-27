@@ -1,6 +1,7 @@
 // Interfaz en inglés: {texto en español: traducción}. La clave es el texto exacto que se pasa a tr().
 // Nombres de vías, lugares y personas se quedan en español. source/prueba_idioma.mjs revisa que no falte ninguna.
 export default {
+ "Inicio":"Home",
  "Celular":"Phone",
  "Banco":"Bank",
  "Domicilios":"Delivery",

@@ -13,7 +13,7 @@ import {tr,sinIdioma} from './idioma.js'
 import {doble,glifo,segun} from './leyendas.js'
 
 const opciones=new URLSearchParams(location.search)
-const SERVIDOR='wss://salas.bogo.town'
+const SERVIDOR='wss://bogocity-salas.bogocity.workers.dev'
 function preferencia(clave){
  try{return localStorage.getItem('bogotown.'+clave)||''}catch{return ''}
 }

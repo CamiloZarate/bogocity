@@ -50,7 +50,7 @@ export default{
   async fetch(request,env){
     const url=new URL(request.url)
     const m=url.pathname.match(/^\/sala\/([\w-]{1,32})$/)
-    if(!m)return new Response('Bogotown · salas multijugador',{headers:{'content-type':'text/plain; charset=utf-8'}})
+    if(!m)return new Response('BogoCity · salas multijugador',{headers:{'content-type':'text/plain; charset=utf-8'}})
     const sala=env.SALAS.get(env.SALAS.idFromName(m[1].toLowerCase()))
     return sala.fetch(request)
   }

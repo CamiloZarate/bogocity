@@ -174,11 +174,14 @@ function dinamica(p,c,dt,f,s,freno){
  const propio=bus?POR_BUS[c.real]:bici?null:rendimiento(c)
  const maxSpeed=propio?propio[0]:bus?16.7:c.ride?(bici?10:21):c.sport?28:van?17:c.suv?20:19
  const potencia=propio?propio[1]:bus?3.65:c.ride?(bici?2.65:6.2):c.sport?9.2:van?4.45:c.suv?5.7:6.6
- const friccion=(bici?.46:c.ride?.72:.95)+.006*p.v*p.v
+ // Los súper van perfilados: frena menos el aire y frenan más las pastillas.
+ const veloz=maxSpeed>40
+ c.vmax=maxSpeed
+ const friccion=(bici?.46:c.ride?.72:.95)+(veloz?.0022:.006)*p.v*p.v
  const gravedad=clip(9.81*sin(c.inclinacionVial??c.obj.rotation.x),-4.25,4.25)
  const opuesto=f*p.v<0,detener=freno||opuesto
  const fuerza=detener?0:f*(f<0?(bici?1.9:4.6):potencia)*(1-.28*velocidad/maxSpeed)
- const retencion=freno?(bici?6:c.ride?9:van?10:14):opuesto?abs(f)*(bici?4.8:van?7:10):0
+ const retencion=freno?(bici?6:c.ride?9:van?10:14)*(veloz?1.35:1):opuesto?abs(f)*(bici?4.8:van?7:10):0
  const siguiente=p.v+(fuerza-((f||velocidad>.55)&&!freno?gravedad:0))*dt
  p.v=clip(Math.sign(siguiente)*max(0,abs(siguiente)-(retencion+friccion)*dt),-(bici?1.7:c.ride||bus?3:7),maxSpeed)
  if(detener&&anterior*p.v<=0)p.v=0
@@ -200,8 +203,8 @@ function soltar(p){
  p.balance=p.empuje=p.arrastre=p.volante=0
 }
 // Cada modelo anda distinto: [velocidad máxima en m/s, potencia, agarre].
-// Lo que más corre es un carro (el deportivo y después el Tesla); las motos
-// grandes quedan entre los sedanes rápidos y los carros de ciudad.
+// Los súper carros y las motos de alto cilindraje corren dos y tres veces lo que
+// un carro o una moto corrientes; el que más, el Chiron.
 const POR_MODELO={
  // Ciudad y entrada
  picanto3:[15.5,4.9,7.2],twingo:[14.5,4.5,7],grandi10:[16,5.1,7.2],hb20:[17,5.5,7.4],dolphin:[17.5,6.8,7.3],
@@ -218,14 +221,14 @@ const POR_MODELO={
  kangoo:[16.5,4.6,5.6],h1:[17,4.5,5.3],trafic:[16.5,4.3,5.2],ducato:[15.5,4,5],n300:[13.5,3.6,4.8],
  nhr:[13.5,3.2,4.6],sprinter:[15,3.5,4.6],
  // Súper carros del concesionario.
- gtr:[40,13,9.6],gt3:[41,13,9.8],p1:[44,14,9.8],sf90:[43,14,9.8],veneno:[44,14,9.8],chiron:[46,14.5,9.6]
+ gtr:[62,21,10.2],gt3:[63,21,10.6],p1:[68,23,10.6],sf90:[68,23,10.6],veneno:[70,23,10.4],chiron:[75,24,10.2]
 }
 const POR_MOTO={'Honda PCX 160':[18.5,5.9,6.6],'Motoneta':[18.5,5.9,6.6],'Yamaha YBR 125':[17.5,5.4,6.6],'Street 150':[17.5,5.4,6.6],'Trail':[20,6.2,6.9],
  'Honda Super Cub':[15.5,4.7,6.3],'Motoneta clásica':[15.5,4.7,6.3],'Naked 200':[21,6.6,6.9],'Naked 150':[23,7.2,7.1],
  'Rappi reparto en moto':[17.5,5.3,6.4],'Bajaj Pulsar 135':[21,6.6,6.9],'Yamaha FZ16':[23,7.2,7.1],
- 'Kawasaki Z1000':[35,11.6,9],'Yamaha MT-09':[34,11.4,9],'BMW S 1000 RR':[38,12.6,9.4],'Ducati Panigale V4':[38,12.8,9.4],
- 'Suzuki Hayabusa':[39,12,9],'Kawasaki Ninja H2':[40,13.2,9.2],'Yamaha YZF-R1':[37,12.4,9.4]}
-const DEPORTIVO=[31,10.4,9.2],TAXI=[17.5,5.6,7.2]
+ 'Kawasaki Z1000':[52,18,9.6],'Yamaha MT-09':[50,17.5,9.6],'BMW S 1000 RR':[62,21,10.2],'Ducati Panigale V4':[62,21.5,10.2],
+ 'Suzuki Hayabusa':[65,20,9.8],'Kawasaki Ninja H2':[68,23,10],'Yamaha YZF-R1':[61,20.5,10.2]}
+const DEPORTIVO=[46,15,9.6],TAXI=[17.5,5.6,7.2]
 // El de carretera pesa 16 toneladas: arranca despacio y sólo corre en recta larga.
 const POR_BUS={intermunicipal:[22,2.4,3.4]}
 function rendimiento(c){

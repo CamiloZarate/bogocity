@@ -1,6 +1,6 @@
 // «Mi música»: el jugador pega un enlace de YouTube o Spotify y suena en una ventanita mientras va en carro.
-// Son los reproductores oficiales en un marco: no se piden claves ni cuentas. YouTube exige que el video
-// quede a la vista (al menos 200×200), así que la ventanita no se puede esconder, sólo quitar.
+// Son los reproductores oficiales en un marco: no se piden claves ni cuentas. Se pueden minimizar para
+// que sólo suenen.
 import {tr} from './idioma.js'
 const CLAVE='bogotown.musica',ID=/^[\w-]{6,64}$/
 // Del enlace sólo se usan el tipo y los identificadores ya revisados; la dirección del marco se arma aquí.
@@ -35,7 +35,7 @@ export function miMusica({enCarro,soltar},doc=document){
  const leer=c=>{try{return localStorage.getItem(c)}catch{return null}}
  const guardar=(c,v)=>{try{localStorage.setItem(c,v)}catch{}}
  let elegido=leerEnlace(leer(CLAVE)||''),encendida=leer(CLAVE+'.apagada')!=='1',invitado=leer(CLAVE+'.invitado')==='1'
- let caja=null,invitacion=null,minimizado=false
+ let caja=null,invitacion=null
  const desmontar=()=>{caja?.remove();caja=null}
  const cerrarInvitacion=()=>{invitacion?.remove();invitacion=null}
  function apagar(){encendida=false;guardar(CLAVE+'.apagada','1');desmontar();quitar.hidden=true}
@@ -46,15 +46,16 @@ export function miMusica({enCarro,soltar},doc=document){
   marco.title=tr('Mi música');marco.height=elegido.alto;marco.allow='autoplay; encrypted-media'
   // Sin origen, YouTube se niega a reproducir.
   marco.referrerPolicy='strict-origin-when-cross-origin';marco.src=elegido.src
-  const botones=doc.createElement('div')
-  // Spotify se puede minimizar y sigue sonando. YouTube exige el video a la vista: sólo se quita.
-  if(elegido.src.includes('spotify')){
-   caja.className='spotify'
-   const menos=doc.createElement('button');menos.setAttribute('aria-label',tr('Minimizar'))
-   const pintar=()=>{caja.classList.toggle('mini',minimizado);menos.textContent=minimizado?'♪':'–'}
-   menos.onclick=()=>{minimizado=!minimizado;pintar()};pintar()
-   botones.append(menos)
-  }
+  const botones=doc.createElement('div'),menos=doc.createElement('button')
+  // Minimizado sólo suena. Spotify arranca abierto porque hay que darle reproducir; YouTube arranca solo.
+  // Ojo: YouTube pide que su video quede a la vista, y puede bloquear un reproductor escondido.
+  const spotify=elegido.src.includes('spotify'),guardado=leer(CLAVE+'.mini')
+  let minimizado=guardado?guardado==='1':!spotify
+  if(spotify)caja.className='spotify'
+  menos.setAttribute('aria-label',tr('Minimizar'))
+  const pintar=()=>{caja.classList.toggle('mini',minimizado);menos.textContent=minimizado?'♪':'–'}
+  menos.onclick=()=>{minimizado=!minimizado;guardar(CLAVE+'.mini',minimizado?'1':'0');pintar()};pintar()
+  botones.append(menos)
   botones.append(x);caja.append(botones,marco);doc.body.append(caja)
  }
  // Devuelve si el enlace sirvió. Con el jugador a pie queda guardado para cuando se suba.

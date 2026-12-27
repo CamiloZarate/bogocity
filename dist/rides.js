@@ -588,7 +588,8 @@ const LEJOS=80
 export function pilotos(mobile){
  // La primera parte también se usa en móvil. Alternar los tres tipos de
  // bicicleta y dejar los modelos de reparto en ambos grupos.
- const flota=[7,0,4,3,1,8,5,2,6,9,7,4,3]
+ // Las de alto cilindraje (10 en adelante) van repartidas: se pueden robar.
+ const flota=[7,0,4,11,1,8,5,2,6,10,7,13,3]
  return flota.slice(0,mobile?8:13).map((id,i)=>{
   const spec=modelos[id],obj=build(spec,spec.color,id)
   const real=obj.userData.real,mitad=real?datosAuto(real).ejes[3]:spec.tipo==='bike'?.54:.655

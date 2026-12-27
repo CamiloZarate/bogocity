@@ -16,7 +16,8 @@ const DELITO={disparo:35,peaton:115,herida:20,bajaPeaton:240,robo:80,roboGama:24
 // Robar algo caro pesa más: camionetas de gama sube a 3 estrellas; súper carros y motos grandes, a 4.
 const GAMA=new Set(['prado150','fortuner','cx5','modely'])
 const LUJO=/MT-09|Z1000|R1|S 1000|Panigale|Hayabusa|Ninja/
-const delitoRobo=q=>q?.sport||(q?.venta&&q.venta!=='primero')||LUJO.test(q?.modelo||'')?'roboLujo':GAMA.has(q?.real)?'roboGama':'robo'
+const SUPER=new Set(['gtr','gt3','p1','sf90','veneno','chiron'])
+const delitoRobo=q=>q?.sport||SUPER.has(q?.real)||(q?.venta&&q.venta!=='primero')||LUJO.test(q?.modelo||'')?'roboLujo':GAMA.has(q?.real)?'roboGama':'robo'
 const ARMAS_NIVEL=[null,['beretta92'],['beretta92','glock17'],['glock17','mp5'],['mp5','galil'],['galil','galil']]
 
 export function policia({T,scene,p,altura,say,hud,salud,enemigos,ruidos,alCapturar,armado,despejado,accesible=()=>true}){

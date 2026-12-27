@@ -1681,14 +1681,21 @@ export function createCars(){
  ]
  const tonos=[0x31343a,0xd7d6d2,0xa4a5a9,0xd8d8d5,0x334f66,0x742324,0x272930,0xefe9de,0x496056]
  let sorteos=6
+ const deCalle=[['gtr',0xe0b000],['gt3',0xc4380c],['p1',0xb8860b],['sf90',0xb3100a],['veneno',0x8a3416],['chiron',0x14161c]]
  // En Baja circula uno de cada dos.
  for(const [r,metros] of rutas)for(const d of R.baja?metros.filter((_,i)=>i%2===0):metros){
   // Por cada veinte vehículos en circulación, tres taxis y dos vans.
   // Separar los turnos de los pesos de ventas y de los cupos de parqueo.
   const i=traffic.length,j=i%20,taxi=j===0||j===7||j===13
   const servicio=j===4?0:j===16?1:-1
-  const color=taxi?0xf8ba00:sorteos>0?(sorteos--,pick(tonos)):tonos[(i*7+(i>>2))%tonos.length]
-  const q=add(0,0,0,color,!taxi&&i%2,['WKL','GVR','HBF','SXP','MJE'][i%5]+' '+(108+i*21),taxi,servicio)
+  let color=taxi?0xf8ba00:sorteos>0?(sorteos--,pick(tonos)):tonos[(i*7+(i>>2))%tonos.length]
+  // Dos de cada veinte son súper carros: andan con conductor y se pueden robar.
+  let fijo=-1
+  if(j===3||j===11){
+   const [clave,tono]=deCalle[(i>>3)%deCalle.length]
+   if(autoReal(clave,false)){fijo=perfilesCarro.findIndex(p=>p[6]===clave);if(fijo>=0){color=tono;proximoPerfil++}}
+  }
+  const q=add(0,0,0,color,!taxi&&i%2,['WKL','GVR','HBF','SXP','MJE'][i%5]+' '+(108+i*21),taxi,servicio,fijo)
   q.r=r;q.t=r>=4?d:d/escalasCircuito[r]
   traffic.push(q)
  }

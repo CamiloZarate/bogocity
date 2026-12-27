@@ -147,7 +147,7 @@ assert.equal(patrullas.length,0)
 assert.equal(sirenas,0)
 assert.equal(agentes.lista.length,0)
 // Robar algo caro trae más estrellas.
-for(const [q,n] of [[{real:'logan2'},1],[{real:'prado150'},3],[{ride:true,modelo:'Yamaha MT-09'},4],[{venta:'chiron'},4],[{venta:'primero'},1]]){
+for(const [q,n] of [[{real:'logan2'},1],[{real:'prado150'},3],[{ride:true,modelo:'Yamaha MT-09'},4],[{venta:'chiron'},4],[{real:'gt3'},4],[{venta:'primero'},1]]){
  api.robo(q);assert.equal(api.estrellas,n);api.limpiar()
 }
 console.log('Cobertura, captura, guardias, búsqueda y relevo verificados')

@@ -51,7 +51,7 @@ async function prepararAtlas([vias,zonas,lugares],barrios){
  const red=new Map(),nombres=new Map(),ejes=Array.from({length:4},()=>new Path2D())
  const fondo=document.createElement('canvas')
  const g=fondo.getContext('2d',{alpha:false})
- fondo.width=fondo.height=2304
+ fondo.width=fondo.height=mobile?1152:2304
  g.scale(fondo.width/ancho,fondo.height/ancho)
  g.translate(mitad,mitad-medioZ)
  g.fillStyle='#203234';g.fillRect(-mitad,medioZ-mitad,ancho,ancho)

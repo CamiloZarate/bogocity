@@ -72,8 +72,9 @@ if(!telefono){
 }
 const gl=renderer.getContext(),di=gl.getExtension('WEBGL_debug_renderer_info')
 export const software=di&&/swiftshader|llvmpipe/i.test(gl.getParameter(di.UNMASKED_RENDERER_WEBGL))
-// En Baja ninguna imagen sube a la gráfica con más de 512: Three achica sola la gente, los carros y los letreros.
-if(baja)renderer.capabilities.maxTextureSize=512
+// En Baja y en celulares ninguna imagen sube a la gráfica con más de 512: Three achica sola la gente, los carros
+// y los letreros. En un celular, pasarse de memoria le quita los gráficos a la página y el juego se recarga.
+if(baja||telefono)renderer.capabilities.maxTextureSize=512
 brillo.activo&&=!mobile&&!software&&!baja
 if(brillo.activo)orientarCielo(T.ShaderChunk)
 // Lo opaco sale con alfa 1 y una hoja con menos. La gente y los vehículos salen
@@ -327,7 +328,7 @@ export async function setup(){
  anticiparActores()
  const gi=new URLSearchParams(globalThis.location?.search).get('gi')
  // En Baja no se calcula la luz indirecta: en gráficas viejas era trabajo de más justo al cargar.
- const luz=gi==='0'||baja&&!gi?null:prepararLuz(T,gi)
+ const luz=gi==='0'||(baja||telefono)&&!gi?null:prepararLuz(T,gi)
  const files='red_brick red_bricks_04 red_bricks_04N concrete_wall_004 concrete_pavement_02 concrete_pavement_02N concrete_floor_02 red_brick_pavers asphalt_02 asphalt_02N cesped cortezas oak ash arbolado sky ao wooden_lounge lebombo variacion_suelo granos_asfalto'.split(' ')
  let n=0
  await Promise.all(files.map(async k=>{

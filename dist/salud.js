@@ -23,8 +23,9 @@ export function salud({hud,say,p,alMorir}){
   #plata{right:max(22px,env(safe-area-inset-right));top:calc(var(--top) + 54px);font:800 24px system-ui;color:#7dff9b;
   text-shadow:0 2px 0 #0b3a1a,0 0 8px #000c;letter-spacing:.02em;transition:transform .2s}
   #plata.sube{transform:scale(1.18)}#plata.baja{color:#ff8a7a}
-  @media(pointer:coarse),(max-width:730px){#plata{font-size:18px;right:calc(max(14px,env(safe-area-inset-right)) + 74px);top:calc(var(--top) + 58px)}#vida{bottom:auto;top:calc(var(--top) + 168px);width:112px}}
-  @media(max-width:360px),(max-height:480px){#vida{top:calc(var(--top) + 140px);width:96px}}`
+  @media(pointer:coarse),(max-width:730px){#plata{font-size:18px;right:calc(max(14px,env(safe-area-inset-right)) + 74px);top:calc(var(--top) + 58px)}#vida{bottom:auto;top:calc(var(--top) + 206px);width:150px}}
+  @media(max-width:360px){#vida{top:calc(var(--top) + 140px);width:96px}}
+  @media(max-height:480px){#vida{top:calc(var(--top) + 186px);width:130px}}`
  document.head.appendChild(estilo)
  const caja=document.createElement('div')
  caja.id='vida';caja.innerHTML='<span>♥</span><div class="barra"><i></i><u></u></div><span class="n">100</span>'

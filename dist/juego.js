@@ -2,7 +2,6 @@ import {R,ritmo,FIJAS,calidadGuardada,baja} from './nivelGrafico.js'
 import {uso,claseVehiculo} from './uso.js'
 import {sereno} from './luzDelDia.js'
 import {guia,trazarRuta} from './ruta.js'
-import {descomprimir} from './chico.js'
 import {precisa} from './profundidad.js'
 import {tr,region} from './idioma.js'
 import {omitirPanel} from './panelInicio.js'
@@ -635,12 +634,10 @@ async function aCabecera(){
 const prediosChico=[null,data[0]]
 // La ruta por las calles: primero el pasajero o la entrega del turno; si no, el punto marcado en el mapa.
 const rutaGps=guia(async()=>{
- const partes=await Promise.all(['atlas','atlasNorte','urbana/atlas'].map(async ruta=>{
-  const r=await fetch('ciudad/'+ruta+'.bin'+(ruta==='urbana/atlas'?'?atlas=534a582c7b':''))
-  if(!r.ok)throw Error(ruta+' HTTP '+r.status)
-  return (await descomprimir(await r.arrayBuffer()))[0]
- }))
- return partes.flat()
+ const r=await fetch('ciudad/red_vial.bin')
+ if(!r.ok)throw Error('red_vial HTTP '+r.status)
+ const flujo=new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))
+ return new Response(flujo).arrayBuffer()
 })
 const metaRuta=()=>camello.meta??(navegacion.marca?{x:navegacion.marca[2],z:navegacion.marca[3]}:null)
 const navegacion=mapa(p,estado=>{

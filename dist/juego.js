@@ -71,6 +71,7 @@ import {enemigos} from './enemigos.js'
 import {sonidos} from './sonidos.js'
 import {tableroTM} from './tableroBus.js'
 import {policia} from './policia.js'
+import {banco} from './banco.js'
 import {precargaGeometria} from './precargaGeometria.js'
 import {plan} from './planificador.js'
 import {calentarFuentes} from './fuentes.js'
@@ -547,8 +548,8 @@ const malos=enemigos({T,scene,p,altura,salud:jugadorSalud,despejado,objetivoY,
  alGolpear:(e,muerto,primera)=>{if(e.policia)ley.crimen(muerto?'bajaPolicia':primera?'policia':'herida')}})
 const ley=policia({T,scene,p,altura,say,hud:$('#hud'),salud:jugadorSalud,enemigos:malos,ruidos,
  despejado,accesible,alCapturar:()=>{mision.fallar(tr('Te capturaron'));camello.fallar();volver()},armado:()=>jugador.estado.arma>0})
-const mision=misiones({T,scene,p,altura,say,hud:$('#hud'),gente,alCompletar:id=>uso.encargo(id)})
-const camello=trabajos({T,scene,p,altura,say,hud:$('#hud'),gente,paradas:paradasCiudad,ocupado:()=>mision.activa,buscado:()=>ley.estrellas})
+const mision=misiones({T,scene,p,altura,say,hud:$('#hud'),gente,alCompletar:id=>{uso.encargo(id);celular.conducta(3)}})
+const camello=trabajos({T,scene,p,altura,say,hud:$('#hud'),gente,paradas:paradasCiudad,ocupado:()=>mision.activa,buscado:()=>ley.estrellas,alPagar:()=>celular.conducta(2)})
 const red=multijugador({T,scene,p,altura,piso,say,hud:$('#hud'),salud:jugadorSalud,sonar:(id,pos)=>{ruidos.disparo(id,pos);alarma(pos.x,pos.z)},liberar:stop,
  ir:(x,z,a,nombre)=>paused||hogar.ocupado||jugadorSalud.muerto||mision.activa?say(tr('Termina lo que estás haciendo para ir')):viajar(x,z,a,.13,nombre)})
 const mecanica=taller({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),auto:()=>ultimoAuto,reparar:c=>desgasteAutos.reparar(c),ley,alPagar:()=>ruidos.compra()})
@@ -572,6 +573,10 @@ const jugador=accion({T,scene,camera,p,contacto,altura,bloqueo:blocked,piso,say,
  habilitado:()=>!paused&&!viajando&&!hogar.ocupado&&!clean&&!jugadorSalud.muerto&&cargaInicial.hidden&&!document.hidden,
  activar:soltarVista,invalidar:()=>suavizado.invalidar(),tercera:tercera&&!soloVista,estatica:soloVista,alDisparar:disparoJugador,persona:personaDe(ropero.puesta)})
 const vestuario=ropa({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),vestir:id=>jugador.vestir(id),alComprar:()=>ruidos.compra()})
+// Los cajeros quedan junto a los almacenes de ropa y las armerías.
+const cajeros=()=>[...vestuario.puntos(),...tienda.puntos()].map(q=>({x:q.x,z:q.z,nombre:q.nombre,color:'#3ddc84'}))
+const celular=banco({say,p,estrellas:()=>ley.estrellas,activo:()=>!paused,curar:n=>jugadorSalud.curar(n),vida:()=>jugadorSalud.vida,cajeros,
+ marcar:(nombre,x,z)=>navegacion.marcar(nombre,x,z),liberar:()=>raton?.soltar(),alPagar:()=>ruidos.compra()})
 const hogar=casas({flota:()=>garaje,parqueo,hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),p,auto:()=>ultimoAuto,curar:n=>jugadorSalud.curar(n),alPagar:()=>ruidos.compra(),
  mundo:{T,scene,mats,altura,piso,camera,renderer,jugador,invalidar:()=>suavizado.invalidar(),
   puede:()=>viajando||jugadorSalud.muerto?tr('Espera a llegar'):ley.estrellas?tr('Con la policía detrás no te dejan subir'):null}})
@@ -662,7 +667,7 @@ function metaRuta(){
 const navegacion=mapa(p,estado=>{
  paused=estado;stop()
  sincronizarAudio()
-},(x,z,...mas)=>{uso.viaje(x,z);return viajar(x,z,...mas)},paradasCiudad,()=>enEncargo()?[...puestosMapa(),...(mision.activa?mision.puntos():[]),...camello.puntos(),...red.puntos()]:[...puestosMapa(),...mision.puntos(),...tienda.puntos(),...garaje.puntos(),...mecanica.puntos(),...vestuario.puntos(),...hogar.puntos(),...camello.puntos(),...red.puntos()],()=>[prediosChico,...ciudad.vecinas(p.x,p.z,600)],{
+},(x,z,...mas)=>{uso.viaje(x,z);return viajar(x,z,...mas)},paradasCiudad,()=>enEncargo()?[...puestosMapa(),...(mision.activa?mision.puntos():[]),...camello.puntos(),...red.puntos()]:[...puestosMapa(),...mision.puntos(),...cajeros().map(q=>({...q,nombre:tr('Cajero')})),...tienda.puntos(),...garaje.puntos(),...mecanica.puntos(),...vestuario.puntos(),...hogar.puntos(),...camello.puntos(),...red.puntos()],()=>[prediosChico,...ciudad.vecinas(p.x,p.z,600)],{
  puntos:()=>rutaGps.puntos,
  pedir:()=>rutaGps.actualizar(p,metaRuta())
 },()=>mision.lista())

@@ -803,5 +803,6 @@ export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[],r
    if(e.target===ultimo&&!e.shiftKey||e.target===primer&&e.shiftKey){e.preventDefault();(e.shiftKey?ultimo:primer).focus()}
   }
  },true)
- return {get marca(){return marca},indicar,mando}
+ // El celular marca un sitio (un cajero) como si se hubiera escogido en el mapa.
+ return {get marca(){return marca},marcar:(nombre,x,z)=>fijar([nombre,'Cajero',x,z,0,0]),indicar,mando}
 }

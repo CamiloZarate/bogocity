@@ -50,7 +50,7 @@ const CLAVE='bogotown.trabajos',AZUL=0x35d0ff,COLOR='#35d0ff'
 const RADIO=10,QUIETO=1.3
 const azar=l=>l[Math.floor(Math.random()*l.length)]
 
-export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>false,buscado=()=>0}){
+export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>false,buscado=()=>0,alPagar}){
  let registro={}
  try{registro=JSON.parse(localStorage.getItem(CLAVE))||{}}catch{}
  const totales={viajes:registro.viajes|0,ganado:registro.ganado||0,racha:registro.racha|0}
@@ -206,7 +206,7 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
   racha++
   const bono=Math.min(.5,.1*(racha-1))
   pago=Math.round(pago*(1+bono)/100)*100
-  arsenal.sumar(pago)
+  arsenal.sumar(pago);alPagar?.()
   turno.viajes++;turno.ganado+=pago
   totales.viajes++;totales.ganado+=pago;totales.racha=Math.max(totales.racha,racha);guardar()
   // El paciente entra a urgencias; no se queda en el andén.

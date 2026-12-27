@@ -16,6 +16,7 @@ const chico=[
 // Los únicos lugares con punto en el mapa: sitios conocidos en zonas trabajadas a detalle. Los
 // demás conservan su enlace directo (?lugar=…) y salen sólo al buscarlos por nombre.
 const conPunto=new Set([
+ 'Plaza de las Américas · Kennedy','Punta del Este · San Cristóbal','Plazuela de las Américas · II etapa',
  'Aeropuerto El Dorado · Fontibón','Avioneta · El Dorado, aviación general','Avioneta · pista de Guaymaral',
  'Plaza de Bolívar · La Candelaria','Acceso a Monserrate · Santa Fe','Teleférico y funicular de Monserrate','Sendero de Monserrate',
   'Monserrate · estación del teleférico','Santuario de Monserrate · Santa Fe','Santuario de Guadalupe · Santa Fe','Museo Nacional · Santa Fe',

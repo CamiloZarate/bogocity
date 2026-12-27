@@ -61,6 +61,7 @@ import {COMIDAS,taller} from './economia.js'
 import {arsenal,pesos} from './arsenal.js'
 import {personajes,puntoMini} from './personajes.js'
 import {armeria} from './armeria.js'
+import {concesionario} from './concesionario.js'
 import {ropero,personaDe} from './ropero.js'
 import {ropa} from './ropa.js'
 import {casas,llegadaCasa,puertaVisita} from './casas.js'
@@ -238,6 +239,9 @@ for(const [clave,nombre,zona] of [
 if(conAvioneta)paradasCiudad.push(['Avioneta · El Dorado, aviación general','Calle 26',-8190.5,2628.6,.776,.06])
 if(conAvioneta)paradasCiudad.push(['Avioneta · pista de Guaymaral','Calle 235',-8895.7,-12464.6,-.544,.06])
 paradasCiudad.push(
+ ['Plaza de las Américas · Kennedy','Carrera 71D # 6-94 Sur',-5345,10146,.85,.2],
+ ['Punta del Este · San Cristóbal','Calle 13 Sur # 14-61 Este',3085,11716,2.45,.35],
+ ['Plazuela de las Américas · II etapa','Calle 22 Sur # 69-59',-4630.5,10151.8,-2.2,.12],
  ['Santuario de Monserrate · Santa Fe','Cerro de Monserrate',3377.9,7245.1,-.45,.13],
  ['Santuario de Guadalupe · Santa Fe','Cerro de Guadalupe',4151,8495,.57,.4],
  ['Guadalupe · redondel y parqueadero','Vía al Cerro de Guadalupe',4264,8480,-.5,.06],
@@ -563,6 +567,7 @@ function comer(puesto){
  say(tr('Compraste {comida} · +{vida} de vida',{comida:tr(c.nombre),vida:c.vida}));return true
 }
 const tienda=armeria({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),alComprar:()=>ruidos.compra()})
+const garaje=concesionario({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),alComprar:()=>ruidos.compra(),monturas:p.movilidad.monturas,autos:cars,bloqueo:blocked,pose:posePiloto,ubicar:ubicarAuto,jugador:p,T,scene,altura})
 const jugador=accion({T,scene,camera,p,contacto,altura,bloqueo:blocked,piso,say,sonido:(i,id)=>id?ruidos.disparo(id):i===-1?ruidos.vacio():ruidos.gesto(i),
  habilitado:()=>!paused&&!viajando&&!hogar.ocupado&&!clean&&!jugadorSalud.muerto&&cargaInicial.hidden&&!document.hidden,
  activar:soltarVista,invalidar:()=>suavizado.invalidar(),tercera:tercera&&!soloVista,estatica:soloVista,alDisparar:disparoJugador,persona:personaDe(ropero.puesta)})
@@ -657,7 +662,7 @@ function metaRuta(){
 const navegacion=mapa(p,estado=>{
  paused=estado;stop()
  sincronizarAudio()
-},(x,z,...mas)=>{uso.viaje(x,z);return viajar(x,z,...mas)},paradasCiudad,()=>enEncargo()?[...puestosMapa(),...(mision.activa?mision.puntos():[]),...camello.puntos(),...red.puntos()]:[...puestosMapa(),...mision.puntos(),...tienda.puntos(),...mecanica.puntos(),...vestuario.puntos(),...hogar.puntos(),...camello.puntos(),...red.puntos()],()=>[prediosChico,...ciudad.vecinas(p.x,p.z,600)],{
+},(x,z,...mas)=>{uso.viaje(x,z);return viajar(x,z,...mas)},paradasCiudad,()=>enEncargo()?[...puestosMapa(),...(mision.activa?mision.puntos():[]),...camello.puntos(),...red.puntos()]:[...puestosMapa(),...mision.puntos(),...tienda.puntos(),...garaje.puntos(),...mecanica.puntos(),...vestuario.puntos(),...hogar.puntos(),...camello.puntos(),...red.puntos()],()=>[prediosChico,...ciudad.vecinas(p.x,p.z,600)],{
  puntos:()=>rutaGps.puntos,
  pedir:()=>rutaGps.actualizar(p,metaRuta())
 })
@@ -1108,7 +1113,7 @@ function mini(){
  trazarRuta(map,rutaGps.puntos,p,(x,z)=>[220+(x-p.x)*scale,220+(z-p.z)*scale],9)
  etiquetasMini=nombresMini(map,tramosMini,p,scale,rumboMini)
  const encargo=enEncargo()
- if(!encargo){tienda.mini(map,p,scale);mecanica.mini(map,p,scale);vestuario.mini(map,p,scale);hogar.mini(map,p,scale)}
+ if(!encargo){tienda.mini(map,p,scale);garaje.mini(map,p,scale);mecanica.mini(map,p,scale);vestuario.mini(map,p,scale);hogar.mini(map,p,scale)}
  if(!encargo||mision.activa)mision.mini(map,scale)
  else mision.sucio=false
  // Los puestos donde se compra comida (sólo los que caben en el círculo).

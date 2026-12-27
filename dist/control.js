@@ -25,13 +25,13 @@ export function reset(){
   detenerGolpe(q)
   const [x,z,a,bahia]=places[i]
   Object.assign(q,{bahia,salud:100,desplazado:false,contacto:0,apoyo:0,inclinacionVial:undefined})
-  if(q.pool){q.obj.visible=false;return}
+  if(q.pool||q.venta){q.obj.visible=false;return}
   ubicarAuto(q,x,z,a);q.obj.visible=true
  })
  for(let i=rides.length-1;i>=0;i--)if(rides[i].delTrafico)devolverPiloto(actor,i)
  for(const q of rides){
   Object.assign(q,q.origen,{tomado:false,ocultaCapo:false,px:null,pz:null,nivel:0,vuelco:null})
-  q.obj.visible=true
+  q.obj.visible=!q.oculto
   poseRide(q)
  }
  Object.assign(actor,origin)
@@ -216,11 +216,15 @@ const POR_MODELO={
  hilux8:[19.5,5.6,5.9],frontier:[19.5,5.5,5.9],ranger:[20.5,6,6],
  // Carga y pasajeros
  kangoo:[16.5,4.6,5.6],h1:[17,4.5,5.3],trafic:[16.5,4.3,5.2],ducato:[15.5,4,5],n300:[13.5,3.6,4.8],
- nhr:[13.5,3.2,4.6],sprinter:[15,3.5,4.6]
+ nhr:[13.5,3.2,4.6],sprinter:[15,3.5,4.6],
+ // Súper carros del concesionario.
+ gtr:[40,13,9.6],gt3:[41,13,9.8],p1:[44,14,9.8],sf90:[43,14,9.8],veneno:[44,14,9.8],chiron:[46,14.5,9.6]
 }
 const POR_MOTO={'Honda PCX 160':[18.5,5.9,6.6],'Motoneta':[18.5,5.9,6.6],'Yamaha YBR 125':[17.5,5.4,6.6],'Street 150':[17.5,5.4,6.6],'Trail':[20,6.2,6.9],
  'Honda Super Cub':[15.5,4.7,6.3],'Motoneta clásica':[15.5,4.7,6.3],'Naked 200':[21,6.6,6.9],'Naked 150':[23,7.2,7.1],
- 'Rappi reparto en moto':[17.5,5.3,6.4],'Bajaj Pulsar 135':[21,6.6,6.9],'Yamaha FZ16':[23,7.2,7.1]}
+ 'Rappi reparto en moto':[17.5,5.3,6.4],'Bajaj Pulsar 135':[21,6.6,6.9],'Yamaha FZ16':[23,7.2,7.1],
+ 'Kawasaki Z1000':[35,11.6,9],'Yamaha MT-09':[34,11.4,9],'BMW S 1000 RR':[38,12.6,9.4],'Ducati Panigale V4':[38,12.8,9.4],
+ 'Suzuki Hayabusa':[39,12,9],'Kawasaki Ninja H2':[40,13.2,9.2],'Yamaha YZF-R1':[37,12.4,9.4]}
 const DEPORTIVO=[31,10.4,9.2],TAXI=[17.5,5.6,7.2]
 // El de carretera pesa 16 toneladas: arranca despacio y sólo corre en recta larga.
 const POR_BUS={intermunicipal:[22,2.4,3.4]}

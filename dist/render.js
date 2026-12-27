@@ -107,7 +107,7 @@ sh.normalBias=.019;sh.bias=-.00006
 // el límite del fragmento. El aviso debe salir sólo al pasar el límite conjunto.
 renderer.capabilities.maxTextures=gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS)
 const montana=sombraCerros(T)
-const solMovil=sombras(T,renderer,camera,sun,mobile||software,mobile&&!software)
+const solMovil=sombras(T,renderer,camera,sun,mobile||software||baja,mobile&&!software)
 const renderFilm=film(renderer,camera,mobile||software||baja,sun,{hemi})
 export const suavizado=renderFilm
 let cielo
@@ -321,10 +321,17 @@ function ladrilloVirrey(){
  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=8;map.colorSpace=T.SRGBColorSpace
  addMat('ladrilloVirrey',null,{map})
 }
+function achicar(t){
+ const i=t.image
+ if(!(i?.width>=1024))return
+ const c=document.createElement('canvas');c.width=i.width/2;c.height=i.height/2
+ c.getContext('2d').drawImage(i,0,0,c.width,c.height);t.image=c
+}
 export async function setup(){
  anticiparActores()
  const gi=new URLSearchParams(globalThis.location?.search).get('gi')
- const luz=gi==='0'?null:prepararLuz(T,gi)
+ // En Baja no se calcula la luz indirecta: en gráficas viejas era trabajo de más justo al cargar.
+ const luz=gi==='0'||baja&&!gi?null:prepararLuz(T,gi)
  const files='red_brick red_bricks_04 red_bricks_04N concrete_wall_004 concrete_pavement_02 concrete_pavement_02N concrete_floor_02 red_brick_pavers asphalt_02 asphalt_02N cesped cortezas oak ash arbolado sky ao wooden_lounge lebombo variacion_suelo granos_asfalto'.split(' ')
  let n=0
  await Promise.all(files.map(async k=>{
@@ -334,6 +341,8 @@ export async function setup(){
   if(k!=='variacion_suelo'&&k!=='arbolado')t.anisotropy=maxAniso
   // La oclusión del núcleo sólo se lee en rojo: un byte por texel, no cuatro.
   if(k==='ao')t.format=T.RedFormat
+  // En Baja las fotos grandes suben a la mitad: la cuarta parte de la memoria de la gráfica.
+  if(baja&&k!=='sky'&&k!=='ao')achicar(t)
   $('#track').style.setProperty('--avance',++n/(files.length+3))
  }))
  if(luz){

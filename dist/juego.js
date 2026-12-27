@@ -913,7 +913,7 @@ function use(){
  soltarVista();const anterior=p.seat,msg=enter(piso,bajarConductor)
  if(msg){say(tr(msg));return}
  ruidos.puerta(anterior||p.seat,!anterior)
- if(robo)ley.crimen('robo')
+ if(robo)ley.robo(cerca)
  if(anterior){
   piso.bajar(anterior)
   if(!anterior.avion&&!anterior.ride&&!anterior.tm&&!anterior.bus){ultimoAuto=anterior;hogar.estacionar(anterior)}

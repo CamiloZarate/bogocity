@@ -12,7 +12,11 @@ import {tr} from './idioma.js'
 
 const UMBRAL=[0,1,110,240,400,600]          // calor mínimo para 1..5 estrellas
 // Un único cargo por impacto. La gravedad prima sobre el número de balas.
-const DELITO={disparo:35,peaton:115,herida:20,bajaPeaton:240,robo:80,policia:245,bajaPolicia:400}
+const DELITO={disparo:35,peaton:115,herida:20,bajaPeaton:240,robo:80,roboGama:240,roboLujo:420,policia:245,bajaPolicia:400}
+// Robar algo caro pesa más: camionetas de gama sube a 3 estrellas; súper carros y motos grandes, a 4.
+const GAMA=new Set(['prado150','fortuner','cx5','modely'])
+const LUJO=/MT-09|Z1000|R1|S 1000|Panigale|Hayabusa|Ninja/
+const delitoRobo=q=>q?.sport||(q?.venta&&q.venta!=='primero')||LUJO.test(q?.modelo||'')?'roboLujo':GAMA.has(q?.real)?'roboGama':'robo'
 const ARMAS_NIVEL=[null,['beretta92'],['beretta92','glock17'],['glock17','mp5'],['mp5','galil'],['galil','galil']]
 
 export function policia({T,scene,p,altura,say,hud,salud,enemigos,ruidos,alCapturar,armado,despejado,accesible=()=>true}){
@@ -55,7 +59,7 @@ export function policia({T,scene,p,altura,say,hud,salud,enemigos,ruidos,alCaptur
   estrellas=UMBRAL.reduce((n,u,i)=>calor>=u&&i?i:n,0)
   if(estrellas>antes){
    const vehiculo=p.seat?.ride?(p.seat.tipo==='bike'?'una bicicleta':'una moto'):p.seat?.tm||p.seat?.bus?'un bus':'un carro'
-   say(antes?tr('¡Más policías en camino!'):tipo==='robo'?tr('¡Robaste {vehiculo}! La policía te busca',{vehiculo:tr(vehiculo)}):tr('¡La policía te busca!'))
+   say(antes?tr('¡Más policías en camino!'):tipo.startsWith('robo')?tr('¡Robaste {vehiculo}! La policía te busca',{vehiculo:tr(vehiculo)}):tr('¡La policía te busca!'))
    espera=Math.min(espera,antes?3:5)
   }
   sinVer=0;pintar()
@@ -153,9 +157,9 @@ export function policia({T,scene,p,altura,say,hud,salud,enemigos,ruidos,alCaptur
   return true
  }
  function agente(x,z,arma,nivel){
-  const e=enemigos.crear({nombre:'Policía',persona:'policia01',x,z,arma,vida:80+nivel*15,precision:.75+nivel*.07,color:'#5ab1ff'})
+  const e=enemigos.crear({nombre:'Policía',persona:'policia01',x,z,arma,vida:70+nivel*25,precision:.72+nivel*.1,color:'#5ab1ff'})
   e.persigue=true;e.policia=true
-  e.parar=()=>estrellas<=2&&!p.seat?1.6:p.seat?6:9
+  e.parar=()=>estrellas<=2&&!p.seat?1.6:p.seat?6:estrellas>=4?6:9
   e.dispara=()=>estrellas>=3||!!p.seat||!!armado?.()
   return e
  }
@@ -278,24 +282,25 @@ export function policia({T,scene,p,altura,say,hud,salud,enemigos,ruidos,alCaptur
   // Evitar una búsqueda eterna si no hay calzada donde llegue una patrulla.
   if(visto||!llego&&desdeAviso<8)sinVer=0
   else sinVer+=dt
-  if(sinVer>8+estrellas*4)return limpiar(tr('Les perdiste el rastro a los tombos'))
+  // Con más estrellas cuesta más perderlos.
+  if(sinVer>8+estrellas*5)return limpiar(tr('Les perdiste el rastro a los tombos'))
   espera-=dt
   // Una baja pide un relevo al último lugar comunicado, incluso sin testigos
   // vivos. Si el jugador se oculta, el aviso no se repite indefinidamente.
   const enMarcha=!!p.seat&&Math.abs(p.v)>2
-  if(enMarcha&&visto&&!enRuta)espera=Math.min(espera,2)
+  if(enMarcha&&visto&&!enRuta)espera=Math.min(espera,estrellas>=4?1:2)
   // Un equipo a pie no debe impedir que salga la primera unidad móvil.
   // Con dos en ruta basta, incluso a cinco estrellas.
-  const falta=enMarcha?enRuta<Math.min(2,estrellas):equipos<estrellas
+  const falta=enMarcha?enRuta<(estrellas>=4?3:Math.min(2,estrellas)):equipos<estrellas
   const comunicado=enMarcha?sinVer===0:sinVer<2||refuerzo
   if(espera<=0&&falta&&patrullas.length<6&&comunicado){
-   if(nuevaPatrulla(enMarcha,enRuta>0)){espera=Math.max(5,14-estrellas*2);refuerzo=false}
+   if(nuevaPatrulla(enMarcha,enRuta>0)){espera=Math.max(3,14.5-estrellas*2.4);refuerzo=false}
    else espera=.75
   }
   if(alcance){
    captura+=dt
    if(captura>1.4){
-    const multa=Math.round(arsenal.plata*.15/100)*100
+    const multa=Math.round(arsenal.plata*.05*estrellas/100)*100
     if(multa)arsenal.sumar(-multa)
     limpiar(multa?tr('¡Te capturaron! Pagaste {plata} de multa',{plata:pesos(multa)}):tr('¡Te capturaron!'))
     alCapturar?.()
@@ -307,6 +312,8 @@ export function policia({T,scene,p,altura,say,hud,salud,enemigos,ruidos,alCaptur
 
  return {
   crimen,limpiar,actualizar,incorporar,
+  // q es el vehículo que se le acaba de quitar a alguien.
+  robo:q=>crimen(delitoRobo(q)),
   get estrellas(){return estrellas},
   // Para el taller: hay policías cerca que todavía te siguen el rastro
   get visto(){return estrellas>0&&sinVer<3},

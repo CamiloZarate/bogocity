@@ -69,7 +69,7 @@ export function rutaPolicial(p,cabeAuto,despejado){
   const v=p.seat&&contacto?Math.abs(p.v):0
   const margen=r.apoyo?17:contacto?7:1
   const hueco=r.meta-r.s-margen
-  let objetivo=Math.min(19+estrellas*1.5,v+.9*(hueco-.5*v))
+  let objetivo=Math.min(18+estrellas*2.6,v+.9*(hueco-.5*v))
   r.sondeo-=dt
   if(r.sondeo<=0){
    r.sondeo=.15

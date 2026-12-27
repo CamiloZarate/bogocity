@@ -1,6 +1,11 @@
 // Interfaz en inglés: {texto en español: traducción}. La clave es el texto exacto que se pasa a tr().
 // Nombres de vías, lugares y personas se quedan en español. source/prueba_idioma.mjs revisa que no falte ninguna.
 export default {
+ "Sincronizando…":"Syncing…",
+ "No se pudo guardar en tu cuenta":"Could not save to your account",
+ "✓ Partida sincronizada":"✓ Game synced",
+ "Guardar y salir":"Save and exit",
+ "No se pudo guardar. Toca para reintentar":"Could not save. Tap to retry",
  "Tu cuenta de Google tiene una partida con {cuenta} y este equipo tiene otra con {equipo}.\n\nAceptar: usar la de la cuenta.\nCancelar: quedarte con la de este equipo.":"Your Google account has a save with {cuenta} and this device has another with {equipo}.\n\nOK: use the account one.\nCancel: keep the one on this device.",
  "Tu partida se está guardando en tu cuenta de Google.":"Your game is being saved to your Google account.",
  "Tu partida":"Your game",

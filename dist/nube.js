@@ -103,6 +103,16 @@ const permisoGuardado=()=>{
  try{const g=JSON.parse(sessionStorage.getItem(TOKEN));return g.hasta>Date.now()?g.token:null}catch{return null}
 }
 export const hayPermiso=()=>!!permisoGuardado()
+// Para el aviso en pantalla (panelInicio.js): 'sincronizando', 'guardado' o 'error'.
+const avisar=detail=>globalThis.dispatchEvent?.(new CustomEvent('nube',{detail}))
+let subir=null
+// Sube lo último y suelta el permiso: al volver a entrar se pide el clic. false si no se pudo guardar.
+export async function salir(){
+ // Dos veces: la primera espera una subida que ya estuviera en camino.
+ if(!subir||(await subir(),!await subir()))return false
+ try{sessionStorage.removeItem(TOKEN)}catch{}
+ return true
+}
 let activa=false
 export const guardando=()=>activa
 
@@ -115,21 +125,27 @@ export async function conectar(elegirNube,almacen=localStorage){
   try{sessionStorage.setItem(TOKEN,JSON.stringify({token,hasta:Date.now()+(Number(r.expires_in)||3600)*1000-60000}))}catch{}
  }
  const d=drive(token)
+ avisar('sincronizando')
  await guardarPerfil(token,almacen)
  let resultado
  try{resultado=await sincronizar(d,almacen,elegirNube)}
- catch(e){try{sessionStorage.removeItem(TOKEN)}catch{};throw e}
+ catch(e){avisar('error');try{sessionStorage.removeItem(TOKEN)}catch{};throw e}
+ avisar('guardado')
  activa=true
- let ultima=JSON.stringify(partida(almacen)),ocupada=false
- const subir=async()=>{
+ let ultima=JSON.stringify(partida(almacen)),enCamino=null
+ subir=()=>{
+  if(enCamino)return enCamino
   const datos=partida(almacen),texto=JSON.stringify(datos)
-  if(ocupada||texto===ultima)return
-  ocupada=true
-  try{
-   const fecha=Date.now()
-   await d.escribir({fecha,datos});almacen.setItem(MARCA,fecha);almacen.setItem(COPIA,texto);ultima=texto
-  }catch(e){console.warn('No se pudo guardar en Google',e)}
-  finally{ocupada=false}
+  if(texto===ultima)return Promise.resolve(true)
+  avisar('sincronizando')
+  return enCamino=(async()=>{
+   try{
+    const fecha=Date.now()
+    await d.escribir({fecha,datos});almacen.setItem(MARCA,fecha);almacen.setItem(COPIA,texto);ultima=texto
+    avisar('guardado');return true
+   }catch(e){console.warn('No se pudo guardar en Google',e);avisar('error');return false}
+   finally{enCamino=null}
+  })()
  }
  setInterval(subir,30000)
  addEventListener('visibilitychange',()=>{if(document.hidden)subir()})

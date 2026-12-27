@@ -2,7 +2,7 @@
 // que el juego ya lee al cargar: así lo escogido vale desde la primera cuadra, sin recargar.
 import {tr} from './idioma.js'
 import {leerEnlace,guardarMusica} from './miMusica.js'
-import {CLIENTE,cargarGoogle,conectar,perfil,hayPermiso,guardando} from './nube.js'
+import {CLIENTE,cargarGoogle,conectar,perfil,hayPermiso,guardando,salir} from './nube.js'
 const pesos=n=>'$'+Math.round(n||0).toLocaleString('es-CO')
 const G='<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#ea4335" d="M24 9.5c3.5 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285f4" d="M47 24.6c0-1.600-.1-3.100-.4-4.600H24v9h12.900c-.6 3-2.3 5.500-4.8 7.200l7.700 6c4.500-4.2 7.200-10.400 7.200-17.600z"/><path fill="#fbbc05" d="M10.5 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34a853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.7-6c-2.1 1.400-4.900 2.3-8.2 2.3-6.300 0-11.600-4.200-13.500-9.9l-8 6.200C6.500 42.6 14.600 48 24 48z"/></svg>'
 // Primer paso: la cuenta. Los ajustes salen después de entrar (o de seguir sin cuenta).
@@ -60,6 +60,36 @@ function personaje(doc,poner,nombreRadio,alCambiar){
 const SIN_PANEL='bogota.sinPanel'
 // Quien ya jugó una vez entra derecho: lo del panel se cambia después en Pausa.
 const LISTO='bogotown.listo'
+// Aviso arriba mientras la partida va y viene de la cuenta.
+function avisos(doc){
+ const estilo=doc.createElement('style')
+ estilo.textContent=`#sincronizando{position:fixed;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));z-index:40;display:flex;align-items:center;gap:8px;padding:8px 15px;border-radius:999px;background:#0b1518eb;color:#fff;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none;box-shadow:0 5px 18px #0007}
+  #sincronizando[hidden]{display:none}
+  #sincronizando.va::before{content:'';width:12px;height:12px;border-radius:50%;border:2px solid #ffffff40;border-top-color:#4cc3ff;animation:girarNube .8s linear infinite}@keyframes girarNube{to{transform:rotate(1turn)}}
+  #salirGuardar{padding:9px 16px!important;border-radius:12px;background:#ffffff1f!important;text-decoration:none!important;color:#fff;font-weight:800}`
+ doc.head.append(estilo)
+ const caja=doc.createElement('div')
+ caja.id='sincronizando';caja.hidden=true;caja.setAttribute('role','status')
+ doc.body.append(caja)
+ let reloj=0
+ addEventListener('nube',({detail})=>{
+  clearTimeout(reloj)
+  caja.hidden=false;caja.className=detail==='sincronizando'?'va':''
+  caja.textContent=tr(detail==='sincronizando'?'Sincronizando…':detail==='error'?'No se pudo guardar en tu cuenta':'✓ Partida sincronizada')
+  if(detail!=='sincronizando')reloj=setTimeout(()=>{caja.hidden=true},2500)
+ })
+}
+function botonSalir(doc){
+ if(doc.querySelector('#salirGuardar'))return
+ const b=doc.createElement('button')
+ b.id='salirGuardar';b.type='button';b.textContent=tr('Guardar y salir')
+ b.onclick=async()=>{
+  b.disabled=true;b.textContent=tr('Sincronizando…')
+  if(await salir())return location.reload()
+  b.disabled=false;b.textContent=tr('No se pudo guardar. Toca para reintentar')
+ }
+ doc.querySelector('#alPie').prepend(b)
+}
 // En Pausa: cambiar de personaje (se carga de nuevo) y entrar con Google.
 export function menuCuenta(doc=document){
  const menu=doc.querySelector('#miCuenta')
@@ -68,10 +98,10 @@ export function menuCuenta(doc=document){
  if(guardando()){
   const nota=doc.createElement('small')
   nota.textContent=tr('Tu partida se está guardando en tu cuenta de Google.')
-  menu.querySelector('summary').after(nota);return
+  menu.querySelector('summary').after(nota);botonSalir(doc);return
  }
  // Si trae otra partida con el juego ya cargado, se carga de nuevo: si no, lo que hay en memoria la pisaría.
- cuenta(doc,menu.querySelector('summary'),r=>{if(r==='traida'){omitirPanel();location.reload()}})
+ cuenta(doc,menu.querySelector('summary'),r=>{if(r==='traida'){omitirPanel();location.reload()}else if(r)botonSalir(doc)})
 }
 // Quien ya entró con Google: antes de cargar se trae su partida. Google pide un clic en cada visita.
 function traerPartida(doc,panel,carga){
@@ -118,6 +148,7 @@ function medirEquipo(doc){
 export function panelInicio(doc=document){
  const panel=doc.querySelector('#inicio'),carga=doc.querySelector('#loading')
  const q=new URLSearchParams(location.search)
+ avisos(doc)
  let saltar=false
  try{saltar=sessionStorage.getItem(SIN_PANEL)==='1'||localStorage.getItem(LISTO)==='1';sessionStorage.removeItem(SIN_PANEL)}catch{}
  // Los enlaces de prueba o con calidad puesta, y los navegadores manejados por un guion, entran derecho.

@@ -13,12 +13,12 @@ const LOCALES=[
  {nombre:'Camilo',persona:'hombre03',modelo:2,x:417.8,z:3336},       // Chapinero
  {nombre:'Don Mario',persona:'hombre17',modelo:0,x:-6310.2,z:-4720}  // Suba
 ]
-// Precios pensados para los encargos, que pagan entre 5.000 y 30.000.
-export const PRECIOS={'Yamaha MT-09':50000,'Kawasaki Z1000':60000,'Yamaha YZF-R1':80000,'BMW S 1000 RR':90000,
- 'Ducati Panigale V4':100000,'Suzuki Hayabusa':110000,'Kawasaki Ninja H2':130000}
+// Precios altos a propósito: son la meta de muchos encargos.
+export const PRECIOS={'Yamaha MT-09':600000,'Kawasaki Z1000':650000,'Yamaha YZF-R1':800000,'BMW S 1000 RR':900000,
+ 'Ducati Panigale V4':950000,'Suzuki Hayabusa':1000000,'Kawasaki Ninja H2':1200000}
 // Por clave de malla (cars.js).
-const CARROS={gtr:['Nissan GT-R',120000],gt3:['Porsche 911 GT3',140000],p1:['McLaren P1',180000],
- sf90:['Ferrari SF90 XX',200000],veneno:['Lamborghini Veneno',220000],chiron:['Bugatti Chiron',250000]}
+const CARROS={gtr:['Nissan GT-R',1500000],gt3:['Porsche 911 GT3',1800000],p1:['McLaren P1',2500000],
+ sf90:['Ferrari SF90 XX',2800000],veneno:['Lamborghini Veneno',3500000],chiron:['Bugatti Chiron',4000000]}
 const CLAVE='bogotown.garaje',MORADO=0xff3d7f,COLOR='#ff3d7f'
 
 // Un solo letrero para todos los locales: se ve por las dos caras, sobre dos postes.

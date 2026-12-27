@@ -1,6 +1,10 @@
 // Interfaz en inglés: {texto en español: traducción}. La clave es el texto exacto que se pasa a tr().
 // Nombres de vías, lugares y personas se quedan en español. source/prueba_idioma.mjs revisa que no falte ninguna.
 export default {
+ "Tu cuenta de Google tiene una partida con {cuenta} y este equipo tiene otra con {equipo}.\n\nAceptar: usar la de la cuenta.\nCancelar: quedarte con la de este equipo.":"Your Google account has a save with {cuenta} and this device has another with {equipo}.\n\nOK: use the account one.\nCancel: keep the one on this device.",
+ "Tu partida se está guardando en tu cuenta de Google.":"Your game is being saved to your Google account.",
+ "Tu partida":"Your game",
+ "Jugar sin guardar":"Play without saving",
  "Moto":"Motorbike",
  "¡Ey! ¿Usted no ve o qué? Mire cómo me dejó el carro.":"Hey! Are you blind? Look what you did to my car.",
  "¡Uy, no! Acabadito de sacar del taller. ¿Quién me responde?":"Oh no! Fresh out of the shop. Who is paying for this?",
@@ -40,7 +44,6 @@ export default {
  "Pedir préstamo":"Get a loan",
  "Toca uno para marcarlo en el mapa":"Tap one to mark it on the map",
  "Personaje y cuenta":"Character and account",
- "Seguir guardando como {nombre}":"Keep saving as {nombre}",
  "Palanca izquierda; hasta el borde para trotar":"Left stick; push to the edge to jog",
  "Desliza sobre la calle":"Swipe over the street",
  "Saltar y golpear":"Jump and punch",
@@ -540,7 +543,6 @@ export default {
  "Continuar con Google":"Continue with Google",
  "Guarda tu plata, casas y vehículos para seguir en cualquier equipo.":"Saves your money, houses and vehicles so you can continue on any device.",
  "No se pudo cargar el inicio de Google.":"Could not load Google sign-in.",
- "Ya hay una partida en tu cuenta de Google. ¿Usarla en lugar de la de este equipo?":"There is already a saved game in your Google account. Use it instead of the one on this device?",
  "Sesión iniciada":"Signed in",
  "Cargamos tu partida guardada.":"Your saved game was loaded.",
  "Tu partida quedó guardada en tu cuenta.":"Your game is now saved to your account.",

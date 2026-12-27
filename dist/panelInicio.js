@@ -2,7 +2,8 @@
 // que el juego ya lee al cargar: así lo escogido vale desde la primera cuadra, sin recargar.
 import {tr} from './idioma.js'
 import {leerEnlace,guardarMusica} from './miMusica.js'
-import {CLIENTE,cargarGoogle,conectar,perfil} from './nube.js'
+import {CLIENTE,cargarGoogle,conectar,perfil,hayPermiso,guardando} from './nube.js'
+const pesos=n=>'$'+Math.round(n||0).toLocaleString('es-CO')
 const G='<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#ea4335" d="M24 9.5c3.5 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285f4" d="M47 24.6c0-1.600-.1-3.100-.4-4.600H24v9h12.900c-.6 3-2.3 5.500-4.8 7.200l7.700 6c4.500-4.2 7.200-10.400 7.200-17.600z"/><path fill="#fbbc05" d="M10.5 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34a853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.7-6c-2.1 1.400-4.900 2.3-8.2 2.3-6.300 0-11.600-4.200-13.500-9.9l-8 6.200C6.500 42.6 14.600 48 24 48z"/></svg>'
 // Primer paso: la cuenta. Los ajustes salen después de entrar (o de seguir sin cuenta).
 // El paso sólo aparece si el sitio tiene su identificador de Google.
@@ -21,18 +22,19 @@ function cuenta(doc,despuesDe,alSeguir,panel){
  if(panel)caja.append(sin)
  despuesDe.after(caja)
  panel?.classList.add('entrando')
- const seguir=()=>{panel?.classList.remove('entrando');alSeguir()}
+ const seguir=r=>{panel?.classList.remove('entrando');alSeguir(r)}
  sin.onclick=()=>{caja.remove();seguir()}
+ const saldo=datos=>{try{return pesos(JSON.parse(datos['bogotown.arsenal']).plata)}catch{return pesos(0)}}
  cargarGoogle(doc).then(()=>{boton.disabled=false},()=>{nota.textContent=tr('No se pudo cargar el inicio de Google.')})
  boton.onclick=async()=>{
   boton.disabled=true
   try{
-   const r=await conectar(async()=>confirm(tr('Ya hay una partida en tu cuenta de Google. ¿Usarla en lugar de la de este equipo?')))
+   const r=await conectar(async(nube,local)=>confirm(tr('Tu cuenta de Google tiene una partida con {cuenta} y este equipo tiene otra con {equipo}.\n\nAceptar: usar la de la cuenta.\nCancelar: quedarte con la de este equipo.',{cuenta:saldo(nube),equipo:saldo(local)})))
    const ya=perfil()
    if(ya?.foto){foto.src=ya.foto;foto.hidden=false}
    caja.classList.add('dentro');boton.remove();sin.remove()
    nota.textContent=(ya?.nombre?tr('Hola, {nombre}.',{nombre:ya.nombre})+' ':'')+tr(r==='traida'?'Cargamos tu partida guardada.':'Tu partida quedó guardada en tu cuenta.')
-   seguir()
+   seguir(r)
   }catch(e){
    console.warn('Google',e);boton.disabled=false
    nota.textContent=tr('No se pudo iniciar sesión. Inténtalo otra vez.')
@@ -62,16 +64,30 @@ const LISTO='bogotown.listo'
 export function menuCuenta(doc=document){
  const menu=doc.querySelector('#miCuenta')
  personaje(doc,caja=>menu.append(caja),'menu-genero',()=>{omitirPanel();location.reload()})
- cuenta(doc,menu.querySelector('summary'),()=>doc.querySelector('#recordarGoogle')?.remove())
- // Google pide un clic en cada visita: a quien ya entró se le ofrece un momento, sin tapar el juego.
- const yo=CLIENTE&&perfil()
- let primera=true
- try{primera=!localStorage.getItem(LISTO)}catch{}
- if(!yo||primera)return
- const b=doc.createElement('button')
- b.id='recordarGoogle';b.type='button';b.textContent=tr('Seguir guardando como {nombre}',{nombre:yo.nombre})
- b.onclick=()=>{b.remove();doc.querySelector('#miCuenta #conGoogle')?.click()}
- doc.body.append(b);setTimeout(()=>b.remove(),30000)
+ if(!CLIENTE)return
+ if(guardando()){
+  const nota=doc.createElement('small')
+  nota.textContent=tr('Tu partida se está guardando en tu cuenta de Google.')
+  menu.querySelector('summary').after(nota);return
+ }
+ // Si trae otra partida con el juego ya cargado, se carga de nuevo: si no, lo que hay en memoria la pisaría.
+ cuenta(doc,menu.querySelector('summary'),r=>{if(r==='traida'){omitirPanel();location.reload()}})
+}
+// Quien ya entró con Google: antes de cargar se trae su partida. Google pide un clic en cada visita.
+function traerPartida(doc,panel,carga){
+ const yo=perfil()
+ carga.classList.add('ajustando');panel.hidden=false
+ return new Promise(listo=>{
+  const fin=()=>{panel.remove();carga.classList.remove('ajustando');listo()}
+  const titulo=panel.querySelector('#inicioTitulo')
+  titulo.textContent=tr('Tu partida')
+  cuenta(doc,titulo,fin,panel)
+  const boton=panel.querySelector('#conGoogle'),sin=panel.querySelector('#sinCuenta')
+  if(yo.nombre)boton.querySelector('span').textContent=tr('Continuar como {nombre}',{nombre:yo.nombre})
+  sin.textContent=tr('Jugar sin guardar')
+  // Con el permiso de hace un momento entra sin preguntar.
+  if(hayPermiso()){boton.disabled=false;boton.click()}
+ })
 }
 const NOTAS={
  calidad:{auto:'Se ajusta sola a tu equipo.',baja:'Para equipos modestos: se ve menos lejos y con menos detalle.',
@@ -105,7 +121,9 @@ export function panelInicio(doc=document){
  let saltar=false
  try{saltar=sessionStorage.getItem(SIN_PANEL)==='1'||localStorage.getItem(LISTO)==='1';sessionStorage.removeItem(SIN_PANEL)}catch{}
  // Los enlaces de prueba o con calidad puesta, y los navegadores manejados por un guion, entran derecho.
- if(saltar||q.has('calidad')||q.has('pruebas')||navigator.webdriver){panel.remove();return Promise.resolve()}
+ const guion=q.has('calidad')||q.has('pruebas')||navigator.webdriver
+ if(saltar&&!guion&&CLIENTE&&perfil())return traerPartida(doc,panel,carga)
+ if(saltar||guion){panel.remove();return Promise.resolve()}
  const movil=matchMedia('(pointer:coarse)').matches
  for(const nombre of ['calidad','ahorro']){
   let valor=null
@@ -133,7 +151,9 @@ export function panelInicio(doc=document){
  carga.classList.add('ajustando');panel.hidden=false
  const jugar=panel.querySelector('#jugar')
  // La partida de la nube puede traer otro personaje: se pinta después de entrar.
- cuenta(doc,panel.querySelector('#inicioTitulo'),()=>{
+ cuenta(doc,panel.querySelector('#inicioTitulo'),r=>{
+  // Con partida traída de la cuenta ya está todo escogido: se entra derecho.
+  if(r==='traida')return jugar.click()
   const antes=panel.querySelector('fieldset')
   personaje(doc,caja=>antes.before(caja),'inicio-genero');jugar.focus()
  },panel)

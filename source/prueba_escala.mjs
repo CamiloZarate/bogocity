@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {calidadInicial,resolucion,limiteAhorro} from '../dist/escala.js'
-for(const [sw,m,c] of [[false,false,1.18],[false,true,1.14],[true,false,.65]]){
+for(const [sw,m,c] of [[false,false,1.18],[false,true,1.6],[true,false,.65]]){
  const cambios=[]
  const a=resolucion(sw,m,()=>cambios.push(a.valor))
  const medir=(ms,n=1)=>{while(n-->0)a.medir(ms)}

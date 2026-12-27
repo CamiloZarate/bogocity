@@ -29,4 +29,12 @@ assert.deepEqual(partida(a),plata(9))
 a.setItem('bogotown.arsenal','{"plata":50}')
 assert.equal(await sincronizar(d,a,no,500),'subida')
 assert.deepEqual(d.copia.datos,plata(50))
+// Otro equipo subió mientras aquí también se jugaba: se pregunta antes de pisar.
+d.copia={fecha:600,datos:plata(70)};a.setItem('bogotown.arsenal','{"plata":60}')
+assert.equal(await sincronizar(d,a,no,700),'subida')
+assert.deepEqual(d.copia.datos,plata(60))
+// Sin jugar aquí desde la última vez, lo de la cuenta llega sin preguntar.
+d.copia={fecha:800,datos:plata(80)}
+assert.equal(await sincronizar(d,a,()=>assert.fail('no debe preguntar'),900),'traida')
+assert.deepEqual(partida(a),plata(80))
 console.log('La partida en la nube se junta sin perder avances.')

@@ -5,7 +5,9 @@
 // El identificador de cliente OAuth es público. Vacío: el botón no aparece.
 export const CLIENTE='463294730196-d2t0av1eod7vssjc63vrhec0c7meoogb.apps.googleusercontent.com'
 const PERMISO='https://www.googleapis.com/auth/drive.appdata',ARCHIVO='partida.json'
-const MARCA='bogotown.nube'
+const MARCA='bogotown.nube',COPIA='bogotown.nube.datos'
+// El permiso de Google dura una hora: se guarda en la pestaña para no pedirlo en cada recarga.
+const TOKEN='bogota.google'
 // Nombre y foto para saludar al jugador; se quedan en este equipo.
 export const PERFIL='bogotown.perfil'
 const CUENTA=PERMISO+' openid profile'
@@ -25,14 +27,19 @@ export function restaurar(almacen,datos){
 const hayAvance=datos=>['arsenal','misiones','casas','garaje'].some(c=>datos['bogotown.'+c])
 
 // Deja iguales este equipo y la nube. drive: {leer(), escribir(copia)}.
-// elegirNube() se pregunta sólo cuando los dos tienen avances que nunca se han juntado.
+// elegirNube(nube, local) se pregunta cuando los dos cambiaron por separado: nunca se pisa en silencio.
 export async function sincronizar(drive,almacen,elegirNube,ahora=Date.now()){
  const nube=await drive.leer(),local=partida(almacen),vista=+almacen.getItem(MARCA)||0
- if(nube?.datos&&nube.fecha>vista&&(vista||!hayAvance(local)||await elegirNube())){
-  restaurar(almacen,nube.datos);almacen.setItem(MARCA,nube.fecha)
-  return 'traida'
+ const marcar=(fecha,datos)=>{almacen.setItem(MARCA,fecha);almacen.setItem(COPIA,JSON.stringify(datos))}
+ if(nube?.datos&&nube.fecha>vista){
+  const cambiado=!vista||almacen.getItem(COPIA)!==JSON.stringify(local)
+  if(CLAVES.every(c=>nube.datos[c]===local[c])){marcar(nube.fecha,local);return 'subida'}
+  if(!hayAvance(local)||!cambiado||await elegirNube(nube.datos,local)){
+   restaurar(almacen,nube.datos);marcar(nube.fecha,partida(almacen))
+   return 'traida'
+  }
  }
- await drive.escribir({fecha:ahora,datos:local});almacen.setItem(MARCA,ahora)
+ await drive.escribir({fecha:ahora,datos:local});marcar(ahora,local)
  return 'subida'
 }
 
@@ -76,7 +83,7 @@ export function cargarGoogle(doc=document){
 // Debe llamarse desde un clic y con la librería ya cargada: abre la ventana de Google.
 const pedirToken=()=>new Promise((listo,fallo)=>{
  google.accounts.oauth2.initTokenClient({client_id:CLIENTE,scope:CUENTA,
-  callback:r=>r.access_token&&google.accounts.oauth2.hasGrantedAllScopes(r,PERMISO)?listo(r.access_token):fallo(Error(r.error||'Sin permiso')),
+  callback:r=>r.access_token&&google.accounts.oauth2.hasGrantedAllScopes(r,PERMISO)?listo(r):fallo(Error(r.error||'Sin permiso')),
   error_callback:e=>fallo(Error(e.type))}).requestAccessToken()
 })
 
@@ -92,11 +99,27 @@ export function perfil(almacen=localStorage){
  try{return JSON.parse(almacen.getItem(PERFIL))}catch{return null}
 }
 
+const permisoGuardado=()=>{
+ try{const g=JSON.parse(sessionStorage.getItem(TOKEN));return g.hasta>Date.now()?g.token:null}catch{return null}
+}
+export const hayPermiso=()=>!!permisoGuardado()
+let activa=false
+export const guardando=()=>activa
+
 // Entra, junta las dos partidas y sigue subiendo los cambios mientras se juega.
+// Sin permiso guardado hay que llamarla desde un clic.
 export async function conectar(elegirNube,almacen=localStorage){
- const token=await pedirToken(),d=drive(token)
+ let token=permisoGuardado()
+ if(!token){
+  const r=await pedirToken();token=r.access_token
+  try{sessionStorage.setItem(TOKEN,JSON.stringify({token,hasta:Date.now()+(Number(r.expires_in)||3600)*1000-60000}))}catch{}
+ }
+ const d=drive(token)
  await guardarPerfil(token,almacen)
- const resultado=await sincronizar(d,almacen,elegirNube)
+ let resultado
+ try{resultado=await sincronizar(d,almacen,elegirNube)}
+ catch(e){try{sessionStorage.removeItem(TOKEN)}catch{};throw e}
+ activa=true
  let ultima=JSON.stringify(partida(almacen)),ocupada=false
  const subir=async()=>{
   const datos=partida(almacen),texto=JSON.stringify(datos)
@@ -104,7 +127,7 @@ export async function conectar(elegirNube,almacen=localStorage){
   ocupada=true
   try{
    const fecha=Date.now()
-   await d.escribir({fecha,datos});almacen.setItem(MARCA,fecha);ultima=texto
+   await d.escribir({fecha,datos});almacen.setItem(MARCA,fecha);almacen.setItem(COPIA,texto);ultima=texto
   }catch(e){console.warn('No se pudo guardar en Google',e)}
   finally{ocupada=false}
  }

@@ -20,8 +20,8 @@ inicio=html.index('<link rel="modulepreload"')
 nuevo=html[:inicio]+insercion+html[inicio:]
 # La portada en inglés, bogo.town/en: sólo cambia lo que leen Google y las redes. Los textos del juego los traduce idioma.js.
 INGLES=[('<html lang="es"','<html lang="en"',1),
- ('<link rel="canonical" href="https://camilozarate.github.io/bogotown/">','<link rel="canonical" href="https://camilozarate.github.io/bogotown/en">',1),
- ('<meta property="og:url" content="https://camilozarate.github.io/bogotown/">','<meta property="og:url" content="https://camilozarate.github.io/bogotown/en">',1),
+ ('<link rel="canonical" href="https://camilozarate.github.io/bogocity/">','<link rel="canonical" href="https://camilozarate.github.io/bogocity/en">',1),
+ ('<meta property="og:url" content="https://camilozarate.github.io/bogocity/">','<meta property="og:url" content="https://camilozarate.github.io/bogocity/en">',1),
  ('og:locale" content="es_CO"','og:locale" content="en_US"',1),('og:locale:alternate" content="en_US"','og:locale:alternate" content="es_CO"',1),
  ('BogoCity: el juego de Bogotá en 3D','BogoCity: a 3D open-world game set in Bogotá',2),
  ('Explora Bogotá en 3D a pie, en carro o en TransMilenio. Juega gratis, solo o con amigos, desde el navegador y sin instalar nada.',

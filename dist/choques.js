@@ -27,6 +27,9 @@ function fijo(c,x,z,a,piso){
 // Rectángulos orientados. El eje con menor solape da la normal de contacto.
 // Los cuatro ejes son necesarios cuando se empuja el costado de otro carro.
 // Dos buses de carretera en fila se tocan con los centros a casi 13 m.
+// Solo en los carros con modelo real; los buses llenan su caja.
+const liviano=c=>c.semiancho&&!c.ride&&!c.bus&&!c.tm&&c.semilargo<2.62
+const espejo=c=>liviano(c)?.13:0,punta=c=>liviano(c)?.09:0
 const alcance=(c,q)=>largo(c)+largo(q)>8?14:9
 function contacto(c,x,z,a,q,X,Z){
  const lejos=alcance(c,q)
@@ -34,7 +37,9 @@ function contacto(c,x,z,a,q,X,Z){
  const u=sin(a),v=cos(a),U=sin(q.a),V=cos(q.a)
  const dx=X-x+centro(c)*u-centro(q)*U,dz=Z-z-centro(c)*v+centro(q)*V
  const s=abs(u*V-v*U),b=abs(v*V+u*U)
- const w=ancho(c),l=largo(c),W=ancho(q),L=largo(q)
+ // La caja del modelo cuenta los espejos y las esquinas, que en la lata son redondas:
+ // para que dos carros choquen solo al tocarse, se ciñe.
+ const w=ancho(c)-espejo(c),l=largo(c)-punta(c),W=ancho(q)-espejo(q),L=largo(q)-punta(q)
  const f=dx*u-dz*v,t=dx*v+dz*u,F=dx*U-dz*V,T=dx*V+dz*U
  const d0=l+L*b+W*s-abs(f),d1=w+W*b+L*s-abs(t)
  const d2=L+l*b+w*s-abs(F),d3=W+w*b+l*s-abs(T)
@@ -53,7 +58,7 @@ function probar(c,x,z,a,piso,vel,conductor,origen){
  const hit=fijo(c,x,z,a,piso)
  if(hit)return hit
  for(const lista of listas)for(const q of lista){
-  if(q===c||q===origen||abs(q.x-x)>14||abs(q.z-z)>14)continue
+  if(q===c||q===origen||q.inactivo||q.obj?.visible===false||abs(q.x-x)>14||abs(q.z-z)>14)continue
   const otro=plan.get(q)
   const X=otro?.x??q.x,Z=otro?.z??q.z
   const golpe=contacto(c,x,z,a,q,X,Z)
@@ -99,7 +104,7 @@ function aplicar(){
 // Un carro o una moto del tráfico que se le viene encima al vehículo de quien juega.
 export function embestida(c,motos=[]){
  for(const lista of [traffic,motos])for(const q of lista){
-  if(q===c||q.tomado&&!q.activo||!(q.marcha>1)||abs(q.x-c.x)>9||abs(q.z-c.z)>9)continue
+  if(q===c||q.inactivo||q.obj?.visible===false||q.tomado&&!q.activo||!(q.marcha>1)||abs(q.x-c.x)>9||abs(q.z-c.z)>9)continue
   if((c.x-q.x)*sin(q.a)-(c.z-q.z)*cos(q.a)>0&&contacto(c,c.x,c.z,c.a,q,q.x,q.z))return q
  }
  return null

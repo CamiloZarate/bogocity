@@ -1012,7 +1012,7 @@ export class Batch{
 // La de la clase, tal como nació: quien ponga otra en su lugar recibe los tubos cara por cara.
 const caraPropia=Batch.prototype.face
 
-export function lighting(h){
+export function lighting(h,suave=false){
  if(h===horaLocal)return
  horaLocal=h
  hour=reloj.fijar(h)
@@ -1020,7 +1020,8 @@ export function lighting(h){
  last.set(Infinity,0,0)
  mats.iluminacion?.cambiar(hour,reloj.rumbo)
  cielo?.cambiar(reloj.rumbo,hour)
- suavizado.invalidar()
+ // El paso automático del día avanza de a poquitos: no hace falta rehacer el suavizado.
+ if(!suave)suavizado.invalidar()
  luz=luzDelDia(hour,reloj.rumbo.y)
  iluminarReflejos({...luz,sol:luz.sol*solAqui})
  // El suelo devuelve bastante menos luz que el cielo. Los aleros y la cara
@@ -1031,17 +1032,19 @@ export function lighting(h){
  scene.fog.color.setRGB(...luz.bruma)
  scene.fog.density=luz.densidad
  // Bajo el horizonte el sol no alumbra desde el suelo.
- sun.intensity=reloj.rumbo.y>.01?luz.sol:0
+ sun.intensity=luz.sol*ocaso()
  sun.color.setRGB(...luz.colorSol)
  encapotar()
 }
+// El sol se apaga de a poco al acercarse al horizonte, no de golpe.
+const ocaso=()=>Math.min(1,Math.max(0,(reloj.rumbo.y-.01)/.14))
 // Con aguacero el sol casi no pasa y la bruma se cierra y se pone gris.
 let nublado=0
 function encapotar(){
  if(!luz)return
  const n=nublado,[r,g,b]=luz.bruma,gris=(r+g+b)/3*.8
  hemi.intensity=luz.cielo*(1-.25*n)
- sun.intensity=reloj.rumbo.y>.01?luz.sol*(1-.8*n):0
+ sun.intensity=luz.sol*(1-.8*n)*ocaso()
  scene.fog.color.setRGB(r+(gris-r)*n,g+(gris-g)*n,b+(gris-b)*n)
  scene.fog.density=luz.densidad*(1+5*n)
 }

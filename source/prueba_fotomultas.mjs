@@ -27,6 +27,6 @@ function pasar(velocidad,color){
  return cobrado
 }
 assert.equal(pasar(10,2),0,'en verde y despacio no hay multa')
-assert.equal(pasar(10,0),30000,'semáforo en rojo')
-assert.equal(pasar(23,2),20000,'exceso de velocidad')
+assert.equal(pasar(10,0),10000,'semáforo en rojo')
+assert.equal(pasar(23,2),8000,'exceso de velocidad')
 console.log('fotomultas y pico y placa bien')

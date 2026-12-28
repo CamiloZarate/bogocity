@@ -301,7 +301,7 @@ export function policia({T,scene,p,altura,say,hud,salud,enemigos,ruidos,alCaptur
   if(alcance){
    captura+=dt
    if(captura>1.4){
-    const multa=Math.round(arsenal.plata*.05*estrellas/100)*100
+    const multa=Math.round(arsenal.plata*.02*estrellas/100)*100
     if(multa)arsenal.sumar(-multa)
     limpiar(multa?tr('¡Te capturaron! Pagaste {plata} de multa',{plata:pesos(multa)}):tr('¡Te capturaron!'))
     alCapturar?.()

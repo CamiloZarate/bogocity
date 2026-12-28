@@ -876,7 +876,7 @@ if(probar){
 document.addEventListener('visibilitychange',()=>{suavizado.invalidar();contador?.reiniciar()})
 renderer.domElement.addEventListener('webglcontextrestored',suavizado.invalidar)
 const horaControl=$('#hora'),horaTexto=$('#horaTexto')
-let esperaHora
+let esperaHora,horaMostrada=null
 function indicarHora(h){
  const texto=tr(h<12?'{h} a. m.':'{h} p. m.',{h:(Math.floor(h)%12||12)+(h%1?':30':':00')})
  horaTexto.textContent=texto
@@ -885,13 +885,15 @@ function indicarHora(h){
 function aplicarHora(){
  clearTimeout(esperaHora)
  const h=horaControl.valueAsNumber
- if(h===horaLocal)return
+ // Sin tocar el control no se devuelve la hora a la media hora que muestra.
+ if(h===horaLocal||h===horaMostrada)return
  lighting(h)
  $('#luz').textContent=tr(h>=16?'Ver de día':'Ver al atardecer')
  horizonte(hour)
  if(paused)draw(null,null,avioneta)
 }
 horaControl.oninput=()=>{
+ horaMostrada=null
  indicarHora(horaControl.valueAsNumber)
  clearTimeout(esperaHora)
  esperaHora=setTimeout(aplicarHora,140)
@@ -904,7 +906,7 @@ function pause(){
   $('#salaMando').hidden=!$('#abrirSala');$('#chatMando').hidden=$('#chat .abrir')?.hidden!==false
   $('#cancelarMando').hidden=!$('#mision')?.classList.contains('activa')
   horaControl.value=horaLocal;$('#zoomMando').value=escalaMini
-  indicarHora(horaLocal)
+  horaMostrada=horaControl.valueAsNumber;indicarHora(horaMostrada)
  }
  mostrarFiltro()
  contador?.reiniciar()
@@ -1478,12 +1480,14 @@ setInterval(()=>{
  if(esPropio(montado)&&guardarVehiculos())say(tr('Tu otro vehículo quedó guardado en tu casa'))
 },1000)
 addEventListener('antesDeGuardar',anotarLugar)
-// El día pasa solo: media hora de juego cada 30 s, y de noche al doble (un día completo en 18 min).
+// El día pasa solo y de a poquitos, para que la luz no cambie de golpe: media hora de juego
+// cada 30 s, y de noche al doble (un día completo en 18 min).
+const PASO_DIA=mobile?10:5
 if(!opciones.has('hora')&&!navigator.webdriver)setInterval(()=>{
  if(paused||viajando||document.hidden||!cargaInicial.hidden||hogar.adentro)return
- horaControl.value=(horaLocal+(horaLocal>=18||horaLocal<6?1:.5))%24
- aplicarHora()
-},30000)
+ lighting((horaLocal+PASO_DIA/60*(horaLocal>=18||horaLocal<6?2:1))%24,true)
+ horizonte(hour)
+},PASO_DIA*1000)
 await prepararInicio()
 retomar()
 guardarVehiculos()

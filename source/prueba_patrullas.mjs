@@ -123,7 +123,7 @@ for(let j=0;j<90;j++)api.actualizar(.02,true)
 assert.equal(multa,0)
 accesible=true
 for(let j=0;j<90;j++)api.actualizar(.02,true)
-assert.equal(multa,-15000)
+assert.equal(multa,-6000)
 assert.equal(api.estrellas,0)
 assert.equal(agentes.lista.length,0)
 assert.ok(puesto.g.visible&&!puesto.agente)

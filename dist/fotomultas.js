@@ -4,7 +4,7 @@ import {fase} from './movilidad.js'
 import {pesos} from './arsenal.js'
 import {tr} from './idioma.js'
 
-const MULTA={rojo:30000,velocidad:20000,placa:50000}
+const MULTA={rojo:10000,velocidad:8000,placa:15000}
 // En m/s: el límite es 50 km/h y la cámara da margen hasta 70.
 const TOPE=70/3.6
 

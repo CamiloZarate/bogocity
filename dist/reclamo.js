@@ -9,7 +9,7 @@ const QUEJAS=['¡Ey! ¿Usted no ve o qué? Mire cómo me dejó el carro.','¡Uy,
 const REBAJAS=['Bueno… por ser usted, se lo dejo en menos. Pero ya.','Está bien, no llamemos al tránsito. Le bajo algo.']
 const DURO=['¡Ni un peso menos! Eso es latonería y pintura.','¿Más rebaja? Ya me está viendo la cara.']
 const azar=l=>l[Math.floor(Math.random()*l.length)]
-export const cobro=fuerza=>Math.round(Math.min(400000,30000+fuerza*22000)/1000)*1000
+export const cobro=fuerza=>Math.round(Math.min(120000,10000+fuerza*7000)/1000)*1000
 
 export function reclamo({hud,say,pausar,liberar,conducta}){
  const estilo=document.createElement('style')

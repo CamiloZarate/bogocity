@@ -30,7 +30,7 @@ export function lluvia({T,scene,camera,say,contexto,nublar,mobile=false,forzada=
  velo.style.cssText='position:fixed;inset:0;pointer-events:none;background:linear-gradient(#313d4f,#56657a);opacity:0'
  document.querySelector('#game')?.after(velo)
 
- let k=0,lloviendo=false,falta=entre(150,420),paso=-1,ruido=null,volumen=null
+ let k=0,lloviendo=false,falta=entre(700,1500),paso=-1,ruido=null,volumen=null
 
  // Ruido filtrado que se repite: suena a agua sin descargar ningún archivo.
  function sonar(){
@@ -53,7 +53,7 @@ export function lluvia({T,scene,camera,say,contexto,nublar,mobile=false,forzada=
   actualizar(dt,bajoTecho){
    if(forzada===null&&(falta-=dt)<=0){
     lloviendo=!lloviendo
-    falta=lloviendo?entre(90,200):entre(300,600)
+    falta=lloviendo?entre(60,110):entre(1200,2400)
     say(lloviendo?tr('¡Se vino el aguacero! Calles resbalosas y domicilios mejor pagos.'):tr('Ya escampó'))
    }
    const meta=forzada!==null?(forzada==='0'?0:1):lloviendo?1:0

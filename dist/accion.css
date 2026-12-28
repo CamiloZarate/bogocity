@@ -116,3 +116,8 @@ body #hud #trabajo b,body #hud #mision b{color:#ffd66b}
 body #hud #trabajo small,body #hud #trabajo .meta,body #hud #mision .meta{opacity:1}
 body #hud #trabajo .ico{width:44px;height:44px;border-radius:50%;background:var(--disco);border:2px solid #ffffff38;text-shadow:none}
 body #hud #trabajo .cta{border-radius:999px;background:var(--disco);border:2px solid #ffffff57;color:#fff;text-shadow:none}
+
+/* Menús: por encima de los mandos, y con la salida siempre a la vista aunque se desplacen. */
+#hud #tienda,#hud #ropa,#hud #ropero,#hud #taller,#hud #concesionario,#hud #casa{z-index:20}
+#tienda>header,#ropa>header,#ropero>header,#taller>header,#casa>header{position:sticky;top:-12px;z-index:2;background:#141019f7;padding:8px 0}
+#tienda header .salir,#ropa header .salir,#ropero header .salir,#taller header .salir,#concesionario header .salir,#casa header .salir{flex:none;min-height:36px}

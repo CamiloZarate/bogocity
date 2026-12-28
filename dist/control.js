@@ -194,10 +194,10 @@ function dinamica(p,c,dt,f,s,freno){
  p.v=clip(Math.sign(siguiente)*max(0,abs(siguiente)-(retencion*patina+friccion)*dt),-(bici?1.7:c.ride||bus?3:7),maxSpeed)
  if(detener&&anterior*p.v<=0)p.v=0
  // Con las flechas táctiles (p.flechas) el volante llega antes y cierra un poco más: el dedo no anticipa como en teclado.
- const ritmo=(s*p.steer<=0?10.6:(c.ride?8:7)/(1+.055*velocidad))*(p.flechas?1.8:1)
+ const ritmo=(s*p.steer<=0?10.6:(c.ride?11:7)/(1+(c.ride?.038:.055)*velocidad))*(p.flechas?1.8:1)
  p.steer+=(s-p.steer)*(1-Math.exp(-ritmo*dt))
  const agarre=(propio?propio[2]:bus?3.9:bici?3.6:c.ride?6.7:c.sport?9:van?5.2:c.suv?6.4:7.4)*patina
- const curva=(c.ride?.66:.69)*(p.flechas?1.1:1)/(batalla*(1+.012*velocidad))
+ const curva=(c.ride?.8:.69)*(p.flechas?1.1:1)/(batalla*(1+(c.ride?.007:.012)*velocidad))
  const k=p.steer*curva/hypot(1,curva*p.v*p.v/agarre)
  p.volante=Math.atan(k*batalla)
  const lateral=p.v*p.v*k,acel=clip((p.v-anterior)/max(.001,dt),-10,8)

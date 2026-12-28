@@ -1,4 +1,4 @@
-import {R,ritmo,FIJAS,calidadGuardada,baja} from './nivelGrafico.js'
+import {R,ritmo,FIJAS,calidadGuardada,baja,flojo} from './nivelGrafico.js'
 import {uso,claseVehiculo} from './uso.js'
 import {sereno} from './luzDelDia.js'
 import {guia,trazarRuta} from './ruta.js'
@@ -71,6 +71,8 @@ import {concesionario} from './concesionario.js'
 import {elegido,elegirPrimero} from './primero.js'
 import {leerLugar,anotar} from './lugar.js'
 import {reclamo} from './reclamo.js'
+import {efectosChoque} from './efectosChoque.js'
+import {cierraFuera} from './cierraFuera.js'
 import {ropero,personaDe} from './ropero.js'
 import {ropa} from './ropa.js'
 import {casas,llegadaCasa,puertaVisita,cupo,CASAS} from './casas.js'
@@ -593,10 +595,10 @@ const malos=enemigos({T,scene,p,altura,salud:jugadorSalud,despejado,objetivoY,
  alGolpear:(e,muerto,primera)=>{if(e.policia)ley.crimen(muerto?'bajaPolicia':primera?'policia':'herida')}})
 const ley=policia({T,scene,p,altura,say,hud:$('#hud'),salud:jugadorSalud,enemigos:malos,ruidos,
  despejado,accesible,alCapturar:()=>{mision.fallar(tr('Te capturaron'));camello.fallar();volver()},armado:()=>jugador.estado.arma>0})
-const jinetes=pilotosReales({T,p,mobile,camara:camera,renderer,escena:scene,persona:()=>jugador.persona})
+const jinetes=pilotosReales({flojo,T,p,mobile,camara:camera,renderer,escena:scene,persona:()=>jugador.persona})
 const mision=misiones({T,scene,p,altura,say,hud:$('#hud'),gente,alCompletar:id=>{uso.encargo(id);celular.conducta(3)}})
 const camello=trabajos({T,scene,p,altura,say,hud:$('#hud'),gente,paradas:paradasCiudad,ocupado:()=>mision.activa,buscado:()=>ley.estrellas,alPagar:()=>celular.conducta(2),alEntregar:d=>celular.entrega(d),alEmpezar:()=>celular.buscando(),mojado:()=>p.mojado||0})
-const aguacero=lluvia({T,scene,camera,say,mobile,nublar,contexto:()=>puedeSonar()?ac:null})
+const aguacero=lluvia({T,scene,camera,say,mobile:mobile||flojo,nublar,contexto:()=>puedeSonar()?ac:null})
 // Ni en los piques ni atendiendo una urgencia hay cámaras.
 const camaras=fotomultas({p,say,hora:()=>hour,cobrar:n=>{arsenal.sumar(-n);celular.conducta(-2)},exento:()=>!!red.meta})
 const red=multijugador({T,scene,p,altura,piso,say,hud:$('#hud'),salud:jugadorSalud,sonar:(id,pos)=>{ruidos.disparo(id,pos);alarma(pos.x,pos.z)},liberar:stop,cerrarCelular:()=>celular.cerrar(),
@@ -628,6 +630,19 @@ const vestuario=ropa({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),vestir
 const cajeros=()=>[...vestuario.puntos(),...tienda.puntos()].map(q=>({x:q.x,z:q.z,nombre:q.nombre,color:'#3ddc84'}))
 const celular=banco({say,p,estrellas:()=>ley.estrellas,activo:()=>!paused,curar:n=>jugadorSalud.curar(n),cajeros,trabajo:camello,salas:red,historia:mision,
  marcar:(nombre,x,z)=>navegacion.marcar(nombre,x,z),liberar:()=>raton?.soltar(),alPagar:()=>ruidos.compra()})
+const efectos=efectosChoque({T,scene,camera,mobile:mobile||flojo})
+let ultimaEmbestida=0
+cierraFuera()
+// Dónde se ve el golpe: en la punta del vehículo que iba por delante, a la altura del parachoques.
+function animarChoque(fuerza,atras,q){
+ const s=p.seat
+ if(!s||s.avion)return
+ const d=s.ride?1:2.1,a=p.a+(atras?Math.PI:0)
+ const x=q?(p.x+q.x)/2:p.x+Math.sin(a)*d,z=q?(p.z+q.z)/2:p.z-Math.cos(a)*d
+ efectos.golpe(x,s.obj.position.y+(s.ride?.55:.7),z,fuerza)
+ // La carrocería cabecea y se ladea con el totazo.
+ if(!s.ride){p.vcabeceo=(p.vcabeceo||0)-Math.min(fuerza,12)*(atras?-8:8);p.vladeo=(p.vladeo||0)+(Math.random()-.5)*Math.min(fuerza,12)*12}
+}
 const reclamos=reclamo({hud:$('#hud'),say,pausar:estado=>{paused=estado;stop();sincronizarAudio()},liberar:()=>raton?.soltar(),conducta:n=>celular.conducta(n)})
 if(!vuelo)elegirPrimero({hud:$('#hud'),liberar:()=>raton?.soltar(),alElegir:()=>traerCupe()})
 const hogar=casas({flota:()=>garaje,parqueo,hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),p,auto:()=>ultimoAuto,curar:n=>jugadorSalud.curar(n),alPagar:()=>ruidos.compra(),
@@ -1299,10 +1314,12 @@ function tick(now){
   }
   if(p.impacto>2.3&&now-ultimoChoque>320){
    ultimoChoque=now;ruidos.choque(p.impacto,p.golpeUrbano)
+   animarChoque(p.impacto,f<0)
    jugadorSalud.choque(p.impacto);mision.choque(p.impacto);camello.choque(p.impacto)
    // Cada golpe fuerte daña el motor; se arregla en el taller.
    if(p.seat&&!p.seat.ride&&!p.seat.tm&&!p.seat.bus&&!p.seat.avion&&p.impacto>6)p.seat.salud=Math.max(30,(p.seat.salud??100)-p.impacto*1.5)
-   if(p.seat?.ride&&p.impacto>6&&!jugadorSalud.muerto)caerDeMoto()
+   // La moto sólo tumba en un totazo de verdad (más de unos 43 km/h).
+   if(p.seat?.ride&&p.impacto>12&&!jugadorSalud.muerto)caerDeMoto()
   }
   if(p.golpeUrbano){
    const golpe=p.golpeUrbano
@@ -1317,7 +1334,10 @@ function tick(now){
   }else if(p.seat&&!p.seat.avion&&Math.abs(p.v)<3&&!jugadorSalud.muerto){
    // El que llega a chocar paga.
    const q=embestida(p.seat,p.movilidad.ligeros)
-   if(q)reclamos.iniciar(q,0,q.marcha)
+   if(q){
+    if(now-ultimaEmbestida>1500){ultimaEmbestida=now;animarChoque(q.marcha,false,q)}
+    reclamos.iniciar(q,0,q.marcha)
+   }
   }
   p.impacto=0
   p.nivel=piso.offset
@@ -1342,6 +1362,9 @@ function tick(now){
   jugador.animar(dt)
   if(p.seat&&hood)camera.rotation.x+=p.seat.obj.rotation.x
   cabinaPropia(dt)
+  const andando=p.seat
+  if(andando&&!andando.ride&&!andando.avion&&andando.salud!==undefined)efectos.averia(dt,p.x+Math.sin(p.a)*1.7,andando.obj.position.y+1,p.z-Math.cos(p.a)*1.7,andando.salud)
+  efectos.actualizar(dt)
   const prioritaria=actualizarNucleo(p.x,p.z)
   horizonte(hour,dt)
   const entorno=ciudad.vecinas(p.x,p.z)
@@ -1482,7 +1505,7 @@ setInterval(()=>{
 addEventListener('antesDeGuardar',anotarLugar)
 // El día pasa solo y de a poquitos, para que la luz no cambie de golpe: media hora de juego
 // cada 30 s, y de noche al doble (un día completo en 18 min).
-const PASO_DIA=mobile?10:5
+const PASO_DIA=flojo?15:mobile?10:5
 if(!opciones.has('hora')&&!navigator.webdriver)setInterval(()=>{
  if(paused||viajando||document.hidden||!cargaInicial.hidden||hogar.adentro)return
  lighting((horaLocal+PASO_DIA/60*(horaLocal>=18||horaLocal<6?2:1))%24,true)
@@ -1674,6 +1697,7 @@ if(opciones.has('sliders')){
  }
  ;(await import('./panelGrafico.js')).sliders({ciudad,renderer,espejos:mats.sonda.espejos,ir,soltar:()=>raton?.soltar()})
 }
+
 
 
 

@@ -7,7 +7,11 @@ const movil=!!globalThis.matchMedia?.('(pointer:coarse)').matches
 // distancias), así que se decide aquí y escogerla o dejarla recarga el juego.
 let elegida=null
 try{elegida=globalThis.localStorage?.getItem('bogota.calidad')}catch{}
-export const baja=!movil&&(q.get('calidad')||elegida)==='baja'
+// Quien no ha escogido y tiene un computador corto de verdad (4 GB o menos y 4 núcleos o menos) arranca en Baja.
+const modesto=!!globalThis.document&&(globalThis.navigator?.deviceMemory??8)<=4&&(globalThis.navigator?.hardwareConcurrency??8)<=4
+export const baja=!movil&&(q.get('calidad')||elegida||(modesto?'baja':null))==='baja'
+// Para recortar también lo añadido encima de la ciudad: Baja, o un celular de poca memoria.
+export const flojo=baja||movil&&(globalThis.navigator?.deviceMemory??8)<=4
 // El celular y los equipos con poca memoria conservan las distancias de antes: cada cuadra completa ocupa unos 15 MB.
 // Fuera del navegador (las pruebas) no hay pantalla que lucir: también las de antes.
 const corto=movil||!globalThis.document||(globalThis.navigator?.deviceMemory??8)<8

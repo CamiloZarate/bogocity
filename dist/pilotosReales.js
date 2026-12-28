@@ -7,8 +7,9 @@ import {PERSONA,puñosRealistas} from './protagonista.js'
 const HOMBRES=['hombre20','hombre17','hombre07'],MUJERES=['mujer07','mujer14'],REPARTO='rappi01'
 const {sin,cos,acos,atan2,hypot,max,min}=Math
 
-export function pilotosReales({T,p,persona,camara,renderer,escena,mobile=false}){
- const CERCA=mobile?20:38,SOBRA=8,MAXIMO=mobile?3:9
+export function pilotosReales({T,p,persona,camara,renderer,escena,mobile=false,flojo=false}){
+ // En equipos flojos, muy pocas personas de verdad: cada una es un esqueleto más que mover y dibujar.
+ const CERCA=flojo?15:mobile?20:38,SOBRA=8,MAXIMO=flojo?2:mobile?3:9
  const gente=mobile?[HOMBRES[0],MUJERES[0],HOMBRES[1]]:[HOMBRES[0],MUJERES[0],HOMBRES[1],MUJERES[1],HOMBRES[2]]
  const puestos=new Map()
  let turno=0
@@ -120,7 +121,7 @@ export function pilotosReales({T,p,persona,camara,renderer,escena,mobile=false})
  }
 
  // ---- Conductores de los carros ----
- const AUTO_CERCA=mobile?11:22,AUTOS=mobile?2:6
+ const AUTO_CERCA=flojo?9:mobile?11:22,AUTOS=flojo?1:mobile?2:6
  const AL_VOLANTE={auto:true,moto:true,hip:-.035,sz:0,shoulder:.43,lean:.07,hx:.17,manoY:.27,manoZ:-.4,pie:[.14,-.42,-.48]}
  const conductores=new Map()
  // El muñeco se manda a una capa que la cámara no dibuja: cars.js sigue decidiendo cuándo hay conductor.
@@ -194,7 +195,7 @@ export function pilotosReales({T,p,persona,camara,renderer,escena,mobile=false})
  const imagen=new T.WebGLRenderTarget(mobile?192:384,mobile?64:128,{type:T.HalfFloatType})
  const detras=new T.PerspectiveCamera(27,3,.3,mobile?70:130)
  const reflejo=new T.MeshBasicMaterial({map:imagen.texture})
- const CADA=mobile?5:2
+ const CADA=flojo?12:mobile?5:2
  let cuadro=0
  // desde y hasta: la franja de la imagen que le toca; va invertida, como en un espejo.
  function espejo(grupo,desde,hasta,ancho,alto){

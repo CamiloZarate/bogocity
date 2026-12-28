@@ -62,7 +62,8 @@ export function salud({hud,say,p,alMorir}){
   if(muerto||!(n>0))return
   if(!choque&&arsenal.chaleco>0)n-=arsenal.gastarChaleco(n*.6)
   vida=Math.max(0,vida-n);ultimo=reloj
-  rojo.style.transition='none';rojo.style.opacity=Math.min(1,.35+n/60)
+  // El rojo de la pantalla también va con el golpe: un toque apenas se nota.
+  rojo.style.transition='none';rojo.style.opacity=Math.min(1,.08+n/55)
   requestAnimationFrame(()=>{rojo.style.transition='';rojo.style.opacity=0})
   pintar()
   if(vida<=0)morir(causa)
@@ -92,8 +93,11 @@ export function salud({hud,say,p,alMorir}){
   curar(n=100){if(!muerto){vida=Math.min(100,vida+n);pintar()}},
   // p.impacto es la velocidad del golpe en m/s. Por debajo de 7 m/s (~25 km/h) no duele.
   choque(v){
-   if(v<7)return
-   dañar((v-7)*(p.seat?3.2:4.5),tr(p.seat?'Chocaste muy fuerte':'Te diste muy duro'),true)
+   // v en m/s. Por debajo de unos 30 km/h no pasa nada; de ahí crece cada vez más rápido.
+   // En moto y a pie no hay lata que proteja.
+   if(v<8)return
+   const duro=Math.min(1,(v-8)/24),abrigo=p.seat&&!p.seat.ride?70:100
+   dañar(Math.max(1,duro**1.5*abrigo),tr(p.seat?'Chocaste muy fuerte':'Te diste muy duro'),true)
   },
   // Para cuando alguien le dispare al jugador (policía, multijugador): la mitad del daño del arma
   disparo(id){

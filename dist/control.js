@@ -228,8 +228,8 @@ const POR_MODELO={
 const POR_MOTO={'Honda PCX 160':[18.5,5.9,6.6],'Motoneta':[18.5,5.9,6.6],'Yamaha YBR 125':[17.5,5.4,6.6],'Street 150':[17.5,5.4,6.6],'Trail':[20,6.2,6.9],
  'Honda Super Cub':[15.5,4.7,6.3],'Motoneta clásica':[15.5,4.7,6.3],'Naked 200':[21,6.6,6.9],'Naked 150':[23,7.2,7.1],
  'Rappi reparto en moto':[17.5,5.3,6.4],'Bajaj Pulsar 135':[21,6.6,6.9],'Yamaha FZ16':[23,7.2,7.1],
- 'Kawasaki Z1000':[30,9.6,9.6],'Yamaha MT-09':[29,9.4,9.6],'BMW S 1000 RR':[34,11,10.2],'Ducati Panigale V4':[34,11,10.2],
- 'Suzuki Hayabusa':[35,10.6,9.8],'Kawasaki Ninja H2':[36,11.5,10],'Yamaha YZF-R1':[33,10.8,10.2]}
+ 'Kawasaki Z1000':[43,13.5,9.8],'Yamaha MT-09':[42,13.5,9.8],'BMW S 1000 RR':[46,14.5,10.4],'Ducati Panigale V4':[46,14.5,10.4],
+ 'Suzuki Hayabusa':[47,14,10],'Kawasaki Ninja H2':[47,15,10.2],'Yamaha YZF-R1':[45,14,10.4]}
 const DEPORTIVO=[32,10.5,9.6],TAXI=[17.5,5.6,7.2]
 // El de carretera pesa 16 toneladas: arranca despacio y sólo corre en recta larga.
 const POR_BUS={intermunicipal:[22,2.4,3.4]}

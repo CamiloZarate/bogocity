@@ -325,6 +325,8 @@ export function infraestructura(T,scene,p,estatica,mats={}){
   const frente=(fd+fi)*.5,cola=(rd+ri)*.5
   c.apoyo=factor*(r*frente+f*cola)/(f+r)
   position.y+=c.apoyo
+  // La moto fuera de la calzada va sobre el andén, no hundida en él.
+  if(c.ride&&!(abs(h)>.05)&&calleCercana(x,z)[0]>0){const falta=altura(x,z)+.315-position.y;if(falta>0&&falta<.4)position.y+=falta}
   const lateral=tan(rotation.z)/cos(rotation.x)
   rotation.x=atan(tan(rotation.x)+factor*(frente-cola)/(f+r))
   rotation.z=atan((lateral+factor*(fd-fi+rd-ri)/(4*via))*cos(rotation.x))

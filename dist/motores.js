@@ -42,14 +42,15 @@ export function bucleMotor(c,timbre){
 
 // ralentí y corte en rpm; cil: cilindros que marcan el tono.
 const voz=(timbre,ralenti,corte,cil,nivel=.15,extra)=>({timbre,ralenti,corte,cil,nivel,tono:1,...extra})
+// Las de alto cilindraje usan la toma real del V8, subida de tono; sin ella, el bucle sintetizado.
 const MOTOS={
- 'Kawasaki Z1000':voz('cuatro',1100,11000,4,.16,{tono:.92}),
- 'Yamaha MT-09':voz('tres',1250,11500,3,.17),
- 'BMW S 1000 RR':voz('cuatro',1300,14200,4,.15,{tono:1.08}),
- 'Ducati Panigale V4':voz('ve4',1350,13800,4,.18),
- 'Suzuki Hayabusa':voz('cuatro',1000,10800,4,.18,{tono:.78}),
- 'Kawasaki Ninja H2':voz('cuatro',1200,13500,4,.16,{silbido:.05}),
- 'Yamaha YZF-R1':voz('cruzado',1250,14000,4,.17)
+ 'Kawasaki Z1000':voz('cuatro',1100,11000,4,.16,{v8:true,tono:1.32}),
+ 'Yamaha MT-09':voz('tres',1250,11500,3,.17,{v8:true,tono:1.4}),
+ 'BMW S 1000 RR':voz('cuatro',1300,14200,4,.15,{v8:true,tono:1.55}),
+ 'Ducati Panigale V4':voz('ve4',1350,13800,4,.18,{v8:true,tono:1.3}),
+ 'Suzuki Hayabusa':voz('cuatro',1000,10800,4,.18,{v8:true,tono:1.18}),
+ 'Kawasaki Ninja H2':voz('cuatro',1200,13500,4,.16,{silbido:.05,v8:true,tono:1.5}),
+ 'Yamaha YZF-R1':voz('cruzado',1250,14000,4,.17,{v8:true,tono:1.46})
 }
 const CARROS={
  gtr:voz('v6',900,7200,6,.19),

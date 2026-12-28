@@ -107,7 +107,20 @@ async function cargar(archivo){
   datos=await new Response(new Blob([datos]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
  }
  const {scene,animations,asset}=await new GLTFLoader().parseAsync(abrirPersona(datos),'')
+ afinar(scene)
  return {scene,animations,asset,clone}
+}
+// Ropa y cara nítidas también vistas de lado, menos brillo de plástico y un poco de luz propia
+// para que a la sombra no se vean como siluetas. No agrega programas por persona.
+function afinar(escena){
+ const nitidez=globalThis.matchMedia?.('(pointer:coarse)').matches?4:8
+ escena.traverse(o=>{
+  const m=o.material
+  if(!o.isMesh||!m.map)return
+  m.map.anisotropy=nitidez
+  m.roughness=.72
+  m.emissiveMap=m.map;m.emissive.setScalar(.06)
+ })
 }
 
 // SkeletonUtils aísla los huesos y conserva las referencias de cada malla.

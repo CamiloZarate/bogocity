@@ -1,0 +1,14 @@
+[
+ {
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
+  "target": {
+   "namespace": "android_app",
+   "package_name": "com.bogocitygame.app",
+   "sha256_cert_fingerprints": [
+    "A4:C9:09:47:68:9D:BE:0A:6A:0D:6A:9A:23:23:7B:75:3B:60:42:F4:EE:25:4E:CC:A6:C2:10:D3:19:48:FE:91"
+   ]
+  }
+ }
+]

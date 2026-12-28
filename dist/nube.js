@@ -11,7 +11,7 @@ const TOKEN='bogota.google'
 // Nombre y foto para saludar al jugador; se quedan en este equipo.
 export const PERFIL='bogotown.perfil'
 const CUENTA=PERMISO+' openid profile'
-export const CLAVES=['arsenal','misiones','casas','garaje','ropero','trabajos','nombre','musica','genero','banco','primero','lugar','piques'].map(c=>'bogotown.'+c)
+export const CLAVES=['arsenal','misiones','casas','garaje','ropero','trabajos','nombre','musica','genero','banco','primero','lugar','piques','gasolina'].map(c=>'bogotown.'+c)
 
 export function partida(almacen){
  const datos={}

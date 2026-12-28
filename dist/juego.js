@@ -58,6 +58,7 @@ import {createRides,updateRides,pilotos,pose as posePiloto} from './rides.js'
 import {actor as p,vehiculoAccion,ocupado,step,reset,blocked,enter} from './control.js'
 import {lluvia} from './lluvia.js'
 import {fotomultas} from './fotomultas.js'
+import {gasolina} from './gasolina.js'
 import {misiones} from './misiones.js'
 import {trabajos} from './trabajos.js'
 import {COMIDAS,taller} from './economia.js'
@@ -597,6 +598,7 @@ const red=multijugador({T,scene,p,altura,piso,say,hud:$('#hud'),salud:jugadorSal
  ir:(x,z,a,nombre)=>{celular.cerrar();if(paused||hogar.ocupado||jugadorSalud.muerto||mision.activa)say(tr('Termina lo que estás haciendo para ir'));else viajar(x,z,a,.13,nombre)}})
 const mecanica=taller({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),auto:()=>ultimoAuto,reparar:c=>desgasteAutos.reparar(c),ley,alPagar:()=>ruidos.compra()})
 let ultimoAuto=null
+const tanque=gasolina({p,say,hud:$('#hud'),estaciones:()=>mecanica.puntos(),alPagar:()=>ruidos.compra()})
 // Con una misión o un turno en marcha el mapa solo muestra lo de ese encargo.
 const enEncargo=()=>mision.activa||camello.activo
 // Comida de los vendedores ambulantes: E junto al puesto.
@@ -1289,6 +1291,8 @@ function tick(now){
   if(p.impacto>2.3&&now-ultimoChoque>320){
    ultimoChoque=now;ruidos.choque(p.impacto,p.golpeUrbano)
    jugadorSalud.choque(p.impacto);mision.choque(p.impacto);camello.choque(p.impacto)
+   // Cada golpe fuerte daña el motor; se arregla en el taller.
+   if(p.seat&&!p.seat.ride&&!p.seat.tm&&!p.seat.bus&&!p.seat.avion&&p.impacto>6)p.seat.salud=Math.max(30,(p.seat.salud??100)-p.impacto*1.5)
    if(p.seat?.ride&&p.impacto>6&&!jugadorSalud.muerto)caerDeMoto()
   }
   if(p.golpeUrbano){
@@ -1360,7 +1364,7 @@ function tick(now){
    scene.userData.vidaZonaG?.(dt)
    gente.actualizar(dt,now)
   }
-  if(cargaInicial.hidden){aguacero.actualizar(dt,piso.offset< -1||piso.enTerminal);p.mojado=aguacero.fuerza;camaras.actualizar(dt);mision.actualizar(dt,now);camello.actualizar(dt,now);rutaGps.actualizar(p,metaRuta(),now);jugadorSalud.actualizar(dt);malos.actualizar(dt);ley.actualizar(dt,(jugador.estado.velocidad||0)<.5);mecanica.actualizar();if(!quieta)hogar.actualizar(dt);red.actualizar(dt,jugador.estado)}
+  if(cargaInicial.hidden){aguacero.actualizar(dt,piso.offset< -1||piso.enTerminal);p.mojado=aguacero.fuerza;camaras.actualizar(dt);tanque.actualizar(dt);mision.actualizar(dt,now);camello.actualizar(dt,now);rutaGps.actualizar(p,metaRuta(),now);jugadorSalud.actualizar(dt);malos.actualizar(dt);ley.actualizar(dt,(jugador.estado.velocidad||0)<.5);mecanica.actualizar();if(!quieta)hogar.actualizar(dt);red.actualizar(dt,jugador.estado)}
   fachadas.actualizar({x:p.x,z:p.z,vx:p.v*sin(p.a),vz:-p.v*cos(p.a),dx:sin(p.a+p.aim),dz:-cos(p.a+p.aim)})
   if(now-uiTime>90){
    const volando=p.seat?.avion
@@ -1658,6 +1662,7 @@ if(opciones.has('sliders')){
  }
  ;(await import('./panelGrafico.js')).sliders({ciudad,renderer,espejos:mats.sonda.espejos,ir,soltar:()=>raton?.soltar()})
 }
+
 
 
 

@@ -183,7 +183,9 @@ function dinamica(p,c,dt,f,s,freno){
  const friccion=(bici?.46:c.ride?.72:.95)+(veloz?.0022:.006)*p.v*p.v
  const gravedad=clip(9.81*sin(c.inclinacionVial??c.obj.rotation.x),-4.25,4.25)
  const opuesto=f*p.v<0,detener=freno||opuesto
- const fuerza=detener?0:f*(f<0?(bici?1.9:4.6):potencia)*(1-.28*velocidad/maxSpeed)*(1-.15*(p.mojado||0))
+ // El carro golpeado rinde menos, y sin gasolina (p.seco) sólo se arrastra en la reserva.
+ const motor=(bici||c.salud===undefined?1:.55+.45*c.salud/100)*(p.seco&&!bici?velocidad>3?0:.5:1)
+ const fuerza=detener?0:f*(f<0?(bici?1.9:4.6):potencia)*(1-.28*velocidad/maxSpeed)*(1-.15*(p.mojado||0))*motor
  const retencion=freno?(bici?6:c.ride?9:van?10:14)*(veloz?1.35:1):opuesto?abs(f)*(bici?4.8:van?7:10):0
  const patina=1-(c.ride?.45:.38)*(p.mojado||0)
  const siguiente=p.v+(fuerza-((f||velocidad>.55)&&!freno?gravedad:0))*dt

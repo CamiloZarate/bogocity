@@ -1147,6 +1147,8 @@ function* equipar(b,[vias,predios,zonas,arboles,bordes,nodos,,pasos=[]],nivel,ed
  }
  function colocar(x,z,nx,nz,tipo,via=''){
    if(vias.bajoTablero?.(x,z,1.7))return
+   // Sin bancas junto a las avenidas: ahí terminaban sobre la calzada.
+   if(tipo===3&&calles.some(s=>/^Avenida/.test(s.nombre)&&cerca(s,x,z,s.r+4)))return
    // En la 15 con el Virrey el módulo de la plaza coloca su propio mobiliario.
    if(x>80&&x<106&&z>436&&z<490)return
    const ajuste=moverPuesto.get(claveAnden(x,z))

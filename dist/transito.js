@@ -852,8 +852,22 @@ function simular(p,dt,vecinas){
  let repintar=false
  desplazados.length=0
  for(const q of traffic){
-  if(q.desplazado!==true){q.pausaChoque=0;q.vuelta=null;continue}
+  if(q.desplazado!==true){q.pausaChoque=q.atorado=0;q.vuelta=null;continue}
   if(q.exterior&&reanudar(q,p,dt))continue
+  // Nadie tiene que mirar para otro lado: si en un rato no logra volver, se
+  // acomoda en el carril o, si ni así cabe, se retira.
+  if(puedeVolver(q,p)&&(q.atorado=(q.atorado??0)+dt)>18){
+   let v=q.vuelta
+   if(!q.exterior){posicionCircuito(q.r,q.t,enCircuito);v=enCircuito}
+   if(v&&hypot(v.x-p.x,v.z-p.z)>7&&!cabeAuto(v.x,v.z,v.a,q,q.nivel||0))ubicarAuto(q,v.x,v.z,v.a)
+   else if(q.exterior&&q.atorado>28&&hypot(q.x-p.x,q.z-p.z)>7){
+    q.atorado=0;q.vuelta=null;q.desplazado=false
+    if(fuera||q.pool)ocultar(q)
+    else{devolver(q);repintar=true}
+    indexarAuto(q,posicionAuto.get(q))
+    continue
+   }
+  }
   // En el circuito, cars.js lo retoma apenas queda cerca.
   if(!q.exterior&&q.pausaChoque>=6&&puedeVolver(q,p)){
    posicionCircuito(q.r,q.t,enCircuito)
@@ -940,7 +954,9 @@ function simular(p,dt,vecinas){
   // Calle sin salida: tras un rato quieto se retira, para no dejar una fila eterna.
   const atascado=!r.siguiente&&r.l-r.d<60&&r.parado>8&&!enVista(q.x,q.z,p)
   const perdido=r.parado>55&&!enVista(q.x,q.z,p)&&distancia2>25**2
-  if(atascado||perdido||distancia2>distanciaDibujo2||distancia2>25**2&&(!fuera||distancia2>(q.emergencia?235:enMarcha?88:133)**2||rutaCorta||r.parado>5)&&!enVista(q.x,q.z,p)){
+  // Un trancón que no se mueve se despeja aunque se esté mirando.
+  const trancado=r.parado>55&&distancia2>12**2
+  if(atascado||perdido||trancado||distancia2>distanciaDibujo2||distancia2>25**2&&(!fuera||distancia2>(q.emergencia?235:enMarcha?88:133)**2||rutaCorta||r.parado>5)&&!enVista(q.x,q.z,p)){
    if(fuera||q.pool)ocultar(q)
    else{devolver(q);repintar=true}
    indexarAuto(q,posicionAuto.get(q))

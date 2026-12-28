@@ -200,6 +200,8 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
  function mandar(texto){
   texto=texto.trim().slice(0,120)
   if(!texto||!yo)return
+  // Truco: se escribe en el chat de una sala y los demás no lo ven.
+  if(texto.toUpperCase()==='PLATICA'){arsenal.sumar(4000000);linea('',tr('¡Truco activado! +{plata}',{plata:pesos(4000000)}),'#8dff9c');return}
   enviar({t:'chat',texto})
   linea(nombre,texto,'#ffffff')
  }

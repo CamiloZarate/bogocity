@@ -96,6 +96,14 @@ function aplicar(){
  }
  return fuerza
 }
+// Un carro o una moto del tráfico que se le viene encima al vehículo de quien juega.
+export function embestida(c,motos=[]){
+ for(const lista of [traffic,motos])for(const q of lista){
+  if(q===c||q.tomado&&!q.activo||!(q.marcha>1)||abs(q.x-c.x)>9||abs(q.z-c.z)>9)continue
+  if((c.x-q.x)*sin(q.a)-(c.z-q.z)*cos(q.a)>0&&contacto(c,c.x,c.z,c.a,q,q.x,q.z))return q
+ }
+ return null
+}
 export function detenerGolpe(q){
  rodando.delete(q);q.vxGolpe=q.vzGolpe=0
 }

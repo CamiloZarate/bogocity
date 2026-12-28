@@ -24,6 +24,7 @@ import {prepararProgramas,anticiparInicio,anticiparVariantes,puertaProgramas} fr
 import {interiorMapa,enMapa} from './cobertura.js'
 import {sectores} from './ciudad.js'
 import {calles} from './calles.js'
+import {embestida} from './choques.js'
 import {parqueados} from './parqueados.js'
 import {crearParqueaderos} from './parqueaderos.js'
 import {calleCercana,estacionar,cabeAuto,patrullas,ejeCercano} from './espacio.js'
@@ -451,6 +452,8 @@ function sincronizarAudio(){
 }
 function audio(){
  if(!ac){
+  // En iPhone el interruptor de silencio apaga Web Audio; así el juego suena igual.
+  if(navigator.audioSession)navigator.audioSession.type='playback'
   try{ac=new (window.AudioContext||window.webkitAudioContext)()}
   catch{say(tr('Sonido no disponible en este navegador'));return}
  }
@@ -466,6 +469,7 @@ $('#sound').onclick=audio
 // El constructor del contexto bloquea unos 100 ms en Mac. Crearlo suspendido
 // durante la carga saca ese tirón del primer gesto, que solo lo reanuda.
 // En pantallas táctiles se sigue creando dentro del gesto.
+if(mobile&&globalThis.navigator?.audioSession)navigator.audioSession.type='playback'
 if(!mobile)try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.suspend().catch(()=>{})}catch{ac=undefined}
 // El primer gesto habilita Web Audio. En pantallas táctiles el navegador
 // puede exigir que se suelte el dedo antes de permitir la reproducción.
@@ -1276,6 +1280,10 @@ function tick(now){
    const {carros,fuerza,ajena}=p.chocados,q=carros.find(q=>!q.tomado&&traffic.includes(q))
    if(q&&!jugadorSalud.muerto)reclamos.iniciar(q,fuerza,ajena)
    p.chocados=null
+  }else if(p.seat&&!p.seat.avion&&Math.abs(p.v)<3&&!jugadorSalud.muerto){
+   // El que llega a chocar paga.
+   const q=embestida(p.seat,p.movilidad.ligeros)
+   if(q)reclamos.iniciar(q,0,q.marcha)
   }
   p.impacto=0
   p.nivel=piso.offset

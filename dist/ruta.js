@@ -30,7 +30,9 @@ export async function leerRed(datos){
 }
 
 // El tramo de calle más cercano: {a,b,u,d}. `a`→`b` es un sentido permitido.
+// Con rumbo (p.a) pesa en contra la vía atravesada: sobre un puente, la de abajo.
 function tramoCercano(red,p){
+ const rumbo=Number.isFinite(p.a),sa=rumbo?Math.sin(p.a):0,ca=rumbo?-Math.cos(p.a):0
  const {xs,zs,inicio,vecino,casillas}=red,cx=Math.floor(p.x/CASILLA),cz=Math.floor(p.z/CASILLA)
  let mejor=null
  for(let radio=1;radio<=32&&!mejor;radio*=2)
@@ -38,7 +40,8 @@ function tramoCercano(red,p){
    for(let k=inicio[a];k<inicio[a+1];k++){
     const b=vecino[k],dx=xs[b]-xs[a],dz=zs[b]-zs[a],l=dx*dx+dz*dz
     const u=l?Math.max(0,Math.min(1,((p.x-xs[a])*dx+(p.z-zs[a])*dz)/l)):0
-    const d=Math.hypot(xs[a]+dx*u-p.x,zs[a]+dz*u-p.z)
+    let d=Math.hypot(xs[a]+dx*u-p.x,zs[a]+dz*u-p.z)
+    if(rumbo&&l&&Math.abs(dx*sa+dz*ca)/Math.sqrt(l)<.6)d+=14
     if(!mejor||d<mejor.d)mejor={a,b,u,d}
    }
  return mejor
@@ -136,7 +139,7 @@ export function guia(traerRed){
    const nueva=!meta||Math.hypot(meta.x-hacia.x,meta.z-hacia.z)>15
    if(nueva){meta={x:hacia.x,z:hacia.z};puntos=null;version++}
    else seguir(p)
-   if(!calculando&&(nueva||(!puntos||desvio>55)&&ahora-ultima>3000)){ultima=ahora;calculando=calcular({x:p.x,z:p.z},meta)}
+   if(!calculando&&(nueva||(!puntos||desvio>55)&&ahora-ultima>3000)){ultima=ahora;calculando=calcular({x:p.x,z:p.z,a:p.a},meta)}
    // Si la meta cambió a mitad de un cálculo, se pide otro cuando termine.
    else if(nueva&&calculando)ultima=-Infinity
    return calculando

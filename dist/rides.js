@@ -19,7 +19,7 @@ const modelos=[
  {nombre:'Naked 150',real:'Yamaha FZ16',tipo:'moto',color:0x1b4f8f,carga:false,forma:'street',malla:'fz'},
  // Alto cilindraje: corren más que el carro deportivo (POR_MOTO en control.js).
  {nombre:'Z1000',real:'Kawasaki Z1000',tipo:'moto',color:0x1d1f24,carga:false,forma:'street',malla:'z1000'},
- {nombre:'MT-09',real:'Yamaha MT-09',tipo:'moto',color:0x8c1014,carga:false,forma:'street',malla:'mt09'},
+ {nombre:'MT-09',real:'Yamaha MT-09',tipo:'moto',color:0xe85a0c,carga:false,forma:'street',malla:'mt09'},
  {nombre:'S 1000 RR',real:'BMW S 1000 RR',tipo:'moto',color:0x1d3f8f,carga:false,forma:'street',malla:'s1000rr'},
  {nombre:'Panigale V4',real:'Ducati Panigale V4',tipo:'moto',color:0xa30f14,carga:false,forma:'street',malla:'panigale'},
  {nombre:'Hayabusa',real:'Suzuki Hayabusa',tipo:'moto',color:0x8b8d91,carga:false,forma:'street',malla:'hayabusa'},

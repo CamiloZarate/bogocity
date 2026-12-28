@@ -423,7 +423,7 @@ export function casas({hud,say,gente,liberar,p,auto,curar,alPagar,parqueo,mundo,
   for(const b of caja.querySelectorAll('[data-sacar]'))b.onclick=()=>{
    // Sale al primer cupo del frente que no tenga un carro parqueado.
    const i=Math.max(0,estado.garajes[c.id].findIndex(r=>!r))
-   if(!flota().sacar(b.dataset.sacar,cupo(c,i)))return say(tr('No puedes sacar el que estás manejando'))
+   if(!flota().sacar(b.dataset.sacar,cupo(c,i),c.portero))return say(tr('No puedes sacar el que estás manejando'))
    say(tr('Ya está afuera: {nombre}',{nombre:b.dataset.sacar}));if(modo)cerrarAdentro();else cerrar()
   }
   for(const b of caja.querySelectorAll('[data-pinta]'))b.onclick=()=>{

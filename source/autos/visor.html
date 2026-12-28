@@ -16,7 +16,10 @@ import * as T from '/dist/three.module.min.js'
 const q=new URLSearchParams(location.search),clave=q.get('m')||'duster1',lod=+(q.get('lod')||0),vista=q.get('vista')||'angulos'
 const colores=(q.get('colores')||'d8d7d1,8c1720,1e3040,a4a5a9,31343a,496056').split(',').map(c=>parseInt(c,16))
 const meta=await (await fetch('/source/autos/meta/'+clave+'.json')).json()
-const datos=await (await fetch(lod?'/source/autos/lejos/'+clave+'.bin':'/dist/autos/'+clave+'.bin')).arrayBuffer(),base=0
+let datos=await (await fetch(lod?'/source/autos/lejos/'+clave+'.bin':'/dist/autos/'+clave+'.bin')).arrayBuffer()
+// Las mallas publicadas van en gzip.
+if(new Uint8Array(datos,0,2)[0]===31&&new Uint8Array(datos,0,2)[1]===139)datos=await new Response(new Blob([datos]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+const base=0
 const lineal=c=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4)
 function geometria([desde,nv,ni]){
  const inicio=base+desde,dv=new DataView(datos),p=new Float32Array(nv*3),n=new Float32Array(nv*3),c=new Float32Array(nv*3),uv=new Float32Array(nv*2)

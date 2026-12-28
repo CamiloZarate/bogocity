@@ -187,9 +187,20 @@ export function concesionario({hud,say,gente,liberar,alComprar,monturas,autos,bl
   nombreDe:q=>venta.find(v=>v.q===q&&propias.has(v.nombre))?.nombre,
   // Para las casas: lo comprado, sacarlo del garaje y venderlo.
   tuyos:()=>venta.filter(v=>propias.has(v.nombre)).map(v=>({nombre:v.nombre,venta:reventa(v)})),
-  sacar(nombre,L){
+  // La moto sale junto al portero; el carro, a su cupo del frente o al siguiente libre.
+  sacar(nombre,L,portero=L){
    const v=venta.find(v=>v.nombre===nombre)
    if(!v||!propias.has(nombre)||jugador.seat===v.q)return false
+   const libre=(x,z,r)=>![...monturas,...autos].some(q=>q!==v.q&&q.obj.visible&&Math.hypot(q.x-x,q.z-z)<r)
+   if(v.carro){
+    for(const k of [0,1,-1,2,-2]){
+     const x=L.x+k*6*Math.sin(L.a),z=L.z-k*6*Math.cos(L.a)
+     if(libre(x,z,4.5)){colocar(v,x,z,L.a);return true}
+    }
+   }else for(const r of [2,3,4,5.5])for(let i=0;i<8;i++){
+    const x=portero.x+r*Math.sin(i*Math.PI/4),z=portero.z+r*Math.cos(i*Math.PI/4)
+    if(!bloqueo(x,z,.8,null,true,0)&&libre(x,z,1.8)){colocar(v,x,z,L.a);return true}
+   }
    colocar(v,L.x,L.z,L.a);return true
   },
   vender,

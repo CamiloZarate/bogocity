@@ -205,8 +205,8 @@ function soltar(p){
  p.balance=p.empuje=p.arrastre=p.volante=0
 }
 // Cada modelo anda distinto: [velocidad máxima en m/s, potencia, agarre].
-// Los súper carros y las motos de alto cilindraje corren dos y tres veces lo que
-// un carro o una moto corrientes; el que más, el Chiron.
+// Los súper carros y las motos de alto cilindraje corren más que un carro o una
+// moto corrientes, sin volverse inmanejables en calle; el que más, el Chiron.
 const POR_MODELO={
  // Ciudad y entrada
  picanto3:[15.5,4.9,7.2],twingo:[14.5,4.5,7],grandi10:[16,5.1,7.2],hb20:[17,5.5,7.4],dolphin:[17.5,6.8,7.3],
@@ -223,14 +223,14 @@ const POR_MODELO={
  kangoo:[16.5,4.6,5.6],h1:[17,4.5,5.3],trafic:[16.5,4.3,5.2],ducato:[15.5,4,5],n300:[13.5,3.6,4.8],
  nhr:[13.5,3.2,4.6],sprinter:[15,3.5,4.6],
  // Súper carros del concesionario.
- gtr:[62,21,10.2],gt3:[63,21,10.6],p1:[68,23,10.6],sf90:[68,23,10.6],veneno:[70,23,10.4],chiron:[75,24,10.2]
+ gtr:[37,12,10.2],gt3:[38,12,10.6],p1:[40,13,10.6],sf90:[40,13,10.6],veneno:[41,13,10.4],chiron:[43,13.5,10.2]
 }
 const POR_MOTO={'Honda PCX 160':[18.5,5.9,6.6],'Motoneta':[18.5,5.9,6.6],'Yamaha YBR 125':[17.5,5.4,6.6],'Street 150':[17.5,5.4,6.6],'Trail':[20,6.2,6.9],
  'Honda Super Cub':[15.5,4.7,6.3],'Motoneta clásica':[15.5,4.7,6.3],'Naked 200':[21,6.6,6.9],'Naked 150':[23,7.2,7.1],
  'Rappi reparto en moto':[17.5,5.3,6.4],'Bajaj Pulsar 135':[21,6.6,6.9],'Yamaha FZ16':[23,7.2,7.1],
- 'Kawasaki Z1000':[52,18,9.6],'Yamaha MT-09':[50,17.5,9.6],'BMW S 1000 RR':[62,21,10.2],'Ducati Panigale V4':[62,21.5,10.2],
- 'Suzuki Hayabusa':[65,20,9.8],'Kawasaki Ninja H2':[68,23,10],'Yamaha YZF-R1':[61,20.5,10.2]}
-const DEPORTIVO=[46,15,9.6],TAXI=[17.5,5.6,7.2]
+ 'Kawasaki Z1000':[30,9.6,9.6],'Yamaha MT-09':[29,9.4,9.6],'BMW S 1000 RR':[34,11,10.2],'Ducati Panigale V4':[34,11,10.2],
+ 'Suzuki Hayabusa':[35,10.6,9.8],'Kawasaki Ninja H2':[36,11.5,10],'Yamaha YZF-R1':[33,10.8,10.2]}
+const DEPORTIVO=[32,10.5,9.6],TAXI=[17.5,5.6,7.2]
 // El de carretera pesa 16 toneladas: arranca despacio y sólo corre en recta larga.
 const POR_BUS={intermunicipal:[22,2.4,3.4]}
 function rendimiento(c){

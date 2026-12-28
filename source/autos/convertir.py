@@ -43,6 +43,7 @@ for o,M in mundo:
 for o,_ in mundo:o.parent=None;o.matrix_world=Matrix.Identity(4)
 bpy.context.view_layer.update()
 def activar(o):
+ bpy.context.view_layer.update()
  for x in bpy.context.view_layer.objects:x.select_set(False)
  o.select_set(True);bpy.context.view_layer.objects.active=o
 # Un material por objeto: las reglas se aplican a "objeto|material".
@@ -91,6 +92,7 @@ for o in objs:
 utiles=[]
 for i,lista in sorted(grupos.items()):
  if len(lista)>1:
+  bpy.context.view_layer.update()
   for x in bpy.context.view_layer.objects:x.select_set(False)
   for x in lista:x.select_set(True)
   bpy.context.view_layer.objects.active=lista[0];bpy.ops.object.join()

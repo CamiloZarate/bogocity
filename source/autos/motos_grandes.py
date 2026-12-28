@@ -21,6 +21,7 @@ for o in malla():
 todo=np.vstack([puntos(o) for o in malla()])
 frente=todo[:,largo_i]*signo
 cola,largo,suelo=frente.min(),frente.max()-frente.min(),todo[:,2].min()
+medio=(todo[:,1-largo_i].min()+todo[:,1-largo_i].max())/2
 del_,tra,radio=cfg['perfil'];radio*=largo
 ejes=[cola+del_*largo,cola+tra*largo]
 rueda=re.compile(cfg.get('rueda','(?!)'),re.I);luz=re.compile(cfg.get('luces','(?!)'),re.I)
@@ -35,7 +36,10 @@ for o in malla():
  tipo='pieza'
  for e in ejes:
   d=np.hypot(f-e,z-radio);dc=math.hypot(centro[0]-e,centro[1]-radio)
-  if d.max()<=radio*1.04 and (dc<radio*.14 or d.min()>radio*.58 or rueda.search(mt)):tipo='rin'
+  # Sólo gira lo que es de la rueda: angosto y centrado en el eje. Exostos, pedales y
+  # tijera caben en el círculo, pero si giran se ven como llantas deformes.
+  angosto=np.abs(P[:,1-largo_i]-medio).max()<=largo*.065
+  if angosto and d.max()<=radio*1.04 and (dc<radio*.14 or d.min()>radio*.58 or rueda.search(mt) and dc<radio*.3):tipo='rin'
  if tipo=='pieza':
   if luz.search(mt):tipo='faro0' if centro[0]>cola+largo*.5 else 'faro1'
   elif len(P)>12:
@@ -44,6 +48,27 @@ for o in malla():
    if centro[1]<radio*1.35:clave='oscuro'
    cascos[clave].append(P)
  o.name=f'{tipo}_{n}';n+=1
+# 'caucho_desde': en las ruedas, lo que quede más lejos del eje que esta proporción del radio es llanta.
+if cfg.get('caucho_desde'):
+ caucho=bpy.data.materials.new('tyre_fuera')
+ for o in [o for o in malla() if o.name.startswith('rin_')]:
+  P=puntos(o);fuera=[]
+  for p in o.data.polygons:
+   c=P[list(p.vertices)].mean(0)
+   fuera.append(min(math.hypot(c[largo_i]*signo-e,c[2]-suelo-radio) for e in ejes)>radio*cfg['caucho_desde'])
+  if not any(fuera):continue
+  o.data.materials.append(caucho);k=len(o.data.materials)-1
+  for p,f in zip(o.data.polygons,fuera):
+   if f:p.material_index=k
+  if all(fuera):
+   o.data.materials.clear();o.data.materials.append(caucho);continue
+  activar(o);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='DESELECT')
+  bpy.context.object.active_material_index=k;bpy.ops.object.material_slot_select()
+  bpy.ops.mesh.separate(type='SELECTED');bpy.ops.object.mode_set(mode='OBJECT')
+  nuevo=next(x for x in bpy.context.selected_objects if x is not o)
+  nuevo.name=f'rin_fuera_{o.name}';nuevo.data.materials.clear();nuevo.data.materials.append(caucho)
+  resto=o.data.materials[0];o.data.materials.clear();o.data.materials.append(resto)
+  for p in o.data.polygons:p.material_index=0
 # Cada rueda se asienta en el piso: algunas mallas vienen con una llanta un poco levantada.
 for e,otra in((ejes[0],ejes[1]),(ejes[1],ejes[0])):
  r=[o for o in malla() if o.name.startswith('rin_') and abs(puntos(o)[:,largo_i].mean()*signo-e)<abs(puntos(o)[:,largo_i].mean()*signo-otra)]

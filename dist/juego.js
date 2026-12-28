@@ -484,6 +484,20 @@ function sonidoInicial(e){
  if(sound&&ac.state!=='running')sincronizarAudio()
 }
 for(const evento of ['pointerdown','pointerup','keydown'])addEventListener(evento,sonidoInicial,true)
+// Un golpe fuerte tumba la moto y deja al piloto a un lado.
+function caerDeMoto(){
+ const q=p.seat
+ let x=q.x,z=q.z,lado=1
+ for(const s of [1,-1]){
+  const X=q.x+s*1.3*Math.cos(q.a),Z=q.z+s*1.3*Math.sin(q.a)
+  if(!blocked(X,Z,.31,null,true,q.nivel||0)){x=X;z=Z;lado=s;break}
+ }
+ q.tomado=false;q.ocultaCapo=false;posePiloto(q)
+ q.vuelco={quieta:true}
+ q.obj.rotation.z+=lado*1.3;q.obj.position.y+=.22;q.obj.updateMatrix();q.obj.matrixWorldNeedsUpdate=true
+ Object.assign(p,{seat:null,vehiculoPrevio:null,x,z,v:0,steer:0,aim:0,pitch:-.12,balance:0,empuje:0,arrastre:0,volante:0})
+ say(tr('¡Te caíste de la moto!'))
+}
 function stop(){jugador?.detener();joy.soltar();keys={};fwd=right=0;stick=null;raton?.soltar();$('#stick').style.transform='none';document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))}
 let viajando=false
 // Siempre en tercera persona, también al retomar; ?camara=1 pide la primera.
@@ -1269,6 +1283,7 @@ function tick(now){
   if(p.impacto>2.3&&now-ultimoChoque>320){
    ultimoChoque=now;ruidos.choque(p.impacto,p.golpeUrbano)
    jugadorSalud.choque(p.impacto);mision.choque(p.impacto);camello.choque(p.impacto)
+   if(p.seat?.ride&&p.impacto>6&&!jugadorSalud.muerto)caerDeMoto()
   }
   if(p.golpeUrbano){
    const golpe=p.golpeUrbano

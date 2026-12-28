@@ -69,6 +69,29 @@ if cfg.get('caucho_desde'):
   nuevo.name=f'rin_fuera_{o.name}';nuevo.data.materials.clear();nuevo.data.materials.append(caucho)
   resto=o.data.materials[0];o.data.materials.clear();o.data.materials.append(resto)
   for p in o.data.polygons:p.material_index=0
+# 'llanta': [medio ancho delantero, trasero] como proporción del largo. Cambia el caucho original, que
+# al reducirlo pierde la banda, por uno parejo de sección ovalada.
+if cfg.get('llanta'):
+ for o in [o for o in malla() if o.name.startswith('rin_')]:
+  P=puntos(o);lejos_=min(np.hypot(P[:,largo_i]*signo-e,P[:,2]-suelo-radio).min() for e in ejes)
+  if re.search('tyre|caucho',mat(o)) or lejos_>radio*.66:bpy.data.objects.remove(o)
+ negro=bpy.data.materials.new('tyre_nueva')
+ for k,(e,medio_ancho) in enumerate(zip(ejes,cfg['llanta'])):
+  grueso,ancho_=radio*.17,medio_ancho*largo
+  V,F,M,N=[],[],32,10
+  for i in range(M):
+   g=2*math.pi*i/M
+   for j in range(N):
+    h=2*math.pi*j/N;r=radio-grueso+grueso*math.cos(h)
+    p=[0,0,suelo+radio+r*math.sin(g)];p[largo_i]=(e+r*math.cos(g))*signo;p[1-largo_i]=medio+ancho_*math.sin(h)
+    V.append(p)
+  for i in range(M):
+   for j in range(N):
+    a,b,c,d=i*N+j,((i+1)%M)*N+j,((i+1)%M)*N+(j+1)%N,i*N+(j+1)%N
+    F.append((a,b,c,d))
+  me=bpy.data.meshes.new(f'llanta{k}');me.from_pydata(V,[],F);me.materials.append(negro)
+  b_=bmesh.new();b_.from_mesh(me);bmesh.ops.recalc_face_normals(b_,faces=b_.faces);b_.to_mesh(me);b_.free()
+  bpy.context.scene.collection.objects.link(bpy.data.objects.new(f'rin_llanta{k}',me))
 # Cada rueda se asienta en el piso: algunas mallas vienen con una llanta un poco levantada.
 for e,otra in((ejes[0],ejes[1]),(ejes[1],ejes[0])):
  r=[o for o in malla() if o.name.startswith('rin_') and abs(puntos(o)[:,largo_i].mean()*signo-e)<abs(puntos(o)[:,largo_i].mean()*signo-otra)]

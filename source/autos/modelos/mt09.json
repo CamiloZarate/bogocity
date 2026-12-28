@@ -66,6 +66,15 @@
    }
   ],
   [
+   "^rin_llanta",
+   "rin",
+   {
+    "color": "141416",
+    "tris": 700,
+    "lejos": 0
+   }
+  ],
+  [
    "^rin_.*\\|.*tyre",
    "rin",
    {
@@ -168,5 +177,9 @@
  "quitar": "Chain_|Icosphere|script_rt_dials",
  "minimo": 0.045,
  "soldar": 0.004,
- "caucho_desde": 0.68
+ "caucho_desde": 0.68,
+ "llanta": [
+  0.029,
+  0.044
+ ]
 }

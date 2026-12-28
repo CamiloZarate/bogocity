@@ -4,7 +4,7 @@ export default {
  "El tanque ya está lleno":"The tank is already full",
  "No te alcanza para tanquear":"You can't afford to fill up",
  "Tanque lleno · -{plata}":"Tank full \u00b7 -{plata}",
- "Poca gasolina: tanquea en un taller (los verdes del mapa)":"Low fuel: fill up at a garage (green on the map)",
+ "Poca gasolina: tanquea en una gasolinera (los puntos rojos del mapa)":"Low fuel: fill up at a gas station (red on the map)",
  "Tanquear":"Fill up",
  "Fotomulta: te pasaste el semáforo en rojo":"Speed camera: you ran a red light",
  "Fotomulta: ibas a {v} km/h":"Speed camera: you were doing {v} km/h",

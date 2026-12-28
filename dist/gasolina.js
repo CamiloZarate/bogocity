@@ -1,4 +1,4 @@
-// Gasolina: cada carro y moto particular gasta por metro recorrido y se tanquea en los talleres.
+// Gasolina: cada carro y moto particular gasta por metro recorrido y se tanquea en las gasolineras.
 // Sin gasolina no se queda botado: anda en la reserva, a paso muy lento, hasta llegar a uno.
 import {arsenal,pesos} from './arsenal.js'
 import {tr} from './idioma.js'
@@ -18,9 +18,10 @@ export function gasolina({p,say,hud,estaciones,alPagar}){
  document.head.appendChild(estilo)
  const caja=document.createElement('div')
  caja.id='tanque';caja.hidden=true
- const texto=document.createElement('span'),boton=document.createElement('button')
+ // El nivel se ve en la mitad derecha del anillo del minimapa (salud.js).
+ const arco=document.querySelector?.('#vida .gas'),texto=document.querySelector?.('#vida .litros')??document.createElement('span'),boton=document.createElement('button')
  boton.type='button';boton.hidden=true
- caja.append(texto,boton)
+ caja.append(boton)
  caja.addEventListener('pointerdown',e=>e.stopPropagation())
  hud.appendChild(caja)
 
@@ -40,7 +41,7 @@ export function gasolina({p,say,hud,estaciones,alPagar}){
  return {
   actualizar(dt){
    const c=p.seat
-   if(!c||c.avion||c.tm||c.bus||c.real==='ambulancia'){clave='';caja.hidden=true;p.seco=false;return}
+   if(!c||c.avion||c.tm||c.bus||c.real==='ambulancia'){if(clave){texto.textContent='';if(arco)arco.style.opacity=0}clave='';caja.hidden=true;p.seco=false;return}
    const nueva=String(c.real??c.nombre??c.id)
    if(nueva!==clave){clave=nueva;x=p.x;z=p.z;pintado=-1;mirar=0;niveles[clave]??=.8}
    const d=Math.hypot(p.x-x,p.z-z);x=p.x;z=p.z
@@ -48,7 +49,7 @@ export function gasolina({p,say,hud,estaciones,alPagar}){
    if(d<40)niveles[clave]=Math.max(0,niveles[clave]-d/ALCANCE)
    const nivel=niveles[clave]
    p.seco=nivel<=0
-   if(nivel<.15&&!avisado){avisado=true;say(tr('Poca gasolina: tanquea en un taller (los verdes del mapa)'))}
+   if(nivel<.15&&!avisado){avisado=true;say(tr('Poca gasolina: tanquea en una gasolinera (los puntos rojos del mapa)'))}
    if((sinGuardar+=dt)>5){sinGuardar=0;guardar()}
    if((mirar-=dt)<=0){
     mirar=.5;cerca=estaciones().some(q=>Math.hypot(q.x-p.x,q.z-p.z)<CERCA);pintado=-1
@@ -56,7 +57,8 @@ export function gasolina({p,say,hud,estaciones,alPagar}){
    const entero=Math.ceil(nivel*100)
    if(entero===pintado)return
    pintado=entero;caja.hidden=false
-   texto.textContent=`⛽ ${entero} %`
+   texto.textContent=`⛽ ${entero}%`
+   if(arco){arco.style.strokeDasharray=entero*.48+' 100';arco.style.opacity=entero?1:0;arco.classList.toggle('poco',nivel<.15)}
    caja.classList.toggle('poco',nivel<.15)
    boton.hidden=!cerca||nivel>.97
    if(!boton.hidden)boton.textContent=tr('Tanquear')+' · '+pesos(precio())+segun(' (U)','')

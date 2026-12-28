@@ -79,6 +79,10 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
   #trabajo[hidden]{display:none}
   #hud:has(#estrellas:not([hidden])) #trabajo{top:calc(var(--top) + 122px)}
   #hud:has(#trabajo:not([hidden])) #mision{display:none}
+  #trabajo:not(.activo){border-radius:14px;background:#0d1417d9;border-color:#ffffff2b;backdrop-filter:blur(8px)}
+  #trabajo .ico{border-radius:10px}
+  #trabajo .cta{border-radius:9px;background:var(--lime);color:#14201c}
+  @media(pointer:fine) and (min-width:731px){#trabajo{right:auto;left:var(--mx);top:calc(var(--top) + 84px)}#hud:has(#estrellas:not([hidden])) #trabajo{top:calc(var(--top) + 84px)}}
   @media(pointer:coarse),(max-width:730px){
    #trabajo{right:var(--mx);top:calc(var(--top) + 132px);max-width:calc(100vw - 166px);width:min(250px,calc(100vw - 166px));font-size:12px;padding:8px 10px}
    #trabajo b{font-size:13px}

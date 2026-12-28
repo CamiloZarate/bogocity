@@ -59,6 +59,7 @@ import {actor as p,vehiculoAccion,ocupado,step,reset,blocked,enter} from './cont
 import {lluvia} from './lluvia.js'
 import {fotomultas} from './fotomultas.js'
 import {pilotosReales} from './pilotosReales.js'
+import {gasolineras} from './gasolineras.js'
 import {gasolina} from './gasolina.js'
 import {misiones} from './misiones.js'
 import {trabajos} from './trabajos.js'
@@ -592,7 +593,7 @@ const malos=enemigos({T,scene,p,altura,salud:jugadorSalud,despejado,objetivoY,
  alGolpear:(e,muerto,primera)=>{if(e.policia)ley.crimen(muerto?'bajaPolicia':primera?'policia':'herida')}})
 const ley=policia({T,scene,p,altura,say,hud:$('#hud'),salud:jugadorSalud,enemigos:malos,ruidos,
  despejado,accesible,alCapturar:()=>{mision.fallar(tr('Te capturaron'));camello.fallar();volver()},armado:()=>jugador.estado.arma>0})
-const jinetes=pilotosReales({T,p,mobile,camara:camera,persona:()=>jugador.persona})
+const jinetes=pilotosReales({T,p,mobile,camara:camera,renderer,escena:scene,persona:()=>jugador.persona})
 const mision=misiones({T,scene,p,altura,say,hud:$('#hud'),gente,alCompletar:id=>{uso.encargo(id);celular.conducta(3)}})
 const camello=trabajos({T,scene,p,altura,say,hud:$('#hud'),gente,paradas:paradasCiudad,ocupado:()=>mision.activa,buscado:()=>ley.estrellas,alPagar:()=>celular.conducta(2),alEntregar:d=>celular.entrega(d),alEmpezar:()=>celular.buscando(),mojado:()=>p.mojado||0})
 const aguacero=lluvia({T,scene,camera,say,mobile,nublar,contexto:()=>puedeSonar()?ac:null})
@@ -602,7 +603,8 @@ const red=multijugador({T,scene,p,altura,piso,say,hud:$('#hud'),salud:jugadorSal
  ir:(x,z,a,nombre)=>{celular.cerrar();if(paused||hogar.ocupado||jugadorSalud.muerto||mision.activa)say(tr('Termina lo que estás haciendo para ir'));else viajar(x,z,a,.13,nombre)}})
 const mecanica=taller({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),auto:()=>ultimoAuto,reparar:c=>desgasteAutos.reparar(c),ley,alPagar:()=>ruidos.compra()})
 let ultimoAuto=null
-const tanque=gasolina({p,say,hud:$('#hud'),estaciones:()=>mecanica.puntos(),alPagar:()=>ruidos.compra()})
+const surtidores=gasolineras({T,scene,altura,bloqueo:(x,z,r)=>blocked(x,z,r,null,true)})
+const tanque=gasolina({p,say,hud:$('#hud'),estaciones:()=>surtidores.puntos(),alPagar:()=>ruidos.compra()})
 // Con una misión o un turno en marcha el mapa solo muestra lo de ese encargo.
 const enEncargo=()=>mision.activa||camello.activo
 // Comida de los vendedores ambulantes: E junto al puesto.
@@ -719,7 +721,7 @@ function metaRuta(){
 const navegacion=mapa(p,estado=>{
  paused=estado;stop()
  sincronizarAudio()
-},(x,z,...mas)=>{uso.viaje(x,z);return viajar(x,z,...mas)},paradasCiudad,()=>enEncargo()?[...puestosMapa(),...(mision.activa?mision.puntos():[]),...camello.puntos(),...red.puntos()]:[...puestosMapa(),...mision.puntos(),...cajeros().map(q=>({...q,nombre:tr('Cajero')})),...tienda.puntos(),...garaje.puntos(),...mecanica.puntos(),...vestuario.puntos(),...hogar.puntos(),...camello.puntos(),...red.puntos()],()=>[prediosChico,...ciudad.vecinas(p.x,p.z,600)],{
+},(x,z,...mas)=>{uso.viaje(x,z);return viajar(x,z,...mas)},paradasCiudad,()=>enEncargo()?[...surtidores.puntos(),...puestosMapa(),...(mision.activa?mision.puntos():[]),...camello.puntos(),...red.puntos()]:[...surtidores.puntos(),...puestosMapa(),...mision.puntos(),...cajeros().map(q=>({...q,nombre:tr('Cajero')})),...tienda.puntos(),...garaje.puntos(),...mecanica.puntos(),...vestuario.puntos(),...hogar.puntos(),...camello.puntos(),...red.puntos()],()=>[prediosChico,...ciudad.vecinas(p.x,p.z,600)],{
  puntos:()=>rutaGps.puntos,
  pedir:()=>rutaGps.actualizar(p,metaRuta())
 },()=>mision.lista(),()=>hogar.enLista())
@@ -965,7 +967,7 @@ function cabinaPropia(dt){
 function switchCam(){if(p.seat?.avion){p.seat.cambiarVista();return}if(!p.seat){jugador.alternar();return}if(p.seat){suavizado.invalidar();hood=!hood;p.aim=p.pitch=0;if(p.seat.ride||p.seat.tm)p.seat.ocultaCapo=hood;p.seat.obj.visible=!hood}}
 $('#speed').style.pointerEvents='auto';$('#speed').onclick=switchCam;$('#action').onclick=use
 const botonPito=document.createElement('button')
-botonPito.className='round'
+botonPito.className='round';botonPito.id='pito'
 botonPito.style.cssText='position:absolute;right:0;top:49px;width:64px;border-radius:22px;font-size:13px;font-weight:600'
 botonPito.onclick=pitar
 // En la ambulancia el pito pasa por los dos tonos de la sirena y la apaga. Las balizas van con ella, también sin sonido.
@@ -1175,6 +1177,7 @@ function mini(){
  else mision.sucio=false
  // Los puestos donde se compra comida (sólo los que caben en el círculo).
  for(const q of ambulantes.puntos())if(Math.hypot(q.x-p.x,q.z-p.z)*scale<185)puntoMini(map,p,q.x,q.z,scale,'#ff9f43')
+ for(const q of typeof surtidores==='undefined'?[]:surtidores.puntos())if(Math.abs(q.x-p.x)*scale<185&&Math.abs(q.z-p.z)*scale<185)puntoMini(map,p,q.x,q.z,scale,q.color)
  camello.mini(map,scale);red.mini(map,scale);ley.mini(map,scale,puntoMini)
  if(marca)navegacion.indicar(map,scale)
 }
@@ -1368,7 +1371,7 @@ function tick(now){
    scene.userData.vidaZonaG?.(dt)
    gente.actualizar(dt,now)
   }
-  if(cargaInicial.hidden){aguacero.actualizar(dt,piso.offset< -1||piso.enTerminal);p.mojado=aguacero.fuerza;camaras.actualizar(dt);tanque.actualizar(dt);jinetes.actualizar(rides,cars,traffic);
+  if(cargaInicial.hidden){aguacero.actualizar(dt,piso.offset< -1||piso.enTerminal);p.mojado=aguacero.fuerza;camaras.actualizar(dt);tanque.actualizar(dt);surtidores.actualizar(dt,p.x,p.z);jinetes.actualizar(rides,cars,traffic);
   jinetes.primera(dt,p.seat?hood&&!p.seat.avion&&!p.seat.tm&&!p.seat.bus?p.seat.ride?'manubrio':'volante':null:!jugador.cam3&&jugador.arma===0?'punos':null,jugador.golpe);mision.actualizar(dt,now);camello.actualizar(dt,now);rutaGps.actualizar(p,metaRuta(),now);jugadorSalud.actualizar(dt);malos.actualizar(dt);ley.actualizar(dt,(jugador.estado.velocidad||0)<.5);mecanica.actualizar();if(!quieta)hogar.actualizar(dt);red.actualizar(dt,jugador.estado)}
   fachadas.actualizar({x:p.x,z:p.z,vx:p.v*sin(p.a),vz:-p.v*cos(p.a),dx:sin(p.a+p.aim),dz:-cos(p.a+p.aim)})
   if(now-uiTime>90){
@@ -1667,6 +1670,8 @@ if(opciones.has('sliders')){
  }
  ;(await import('./panelGrafico.js')).sliders({ciudad,renderer,espejos:mats.sonda.espejos,ir,soltar:()=>raton?.soltar()})
 }
+
+
 
 
 

@@ -497,7 +497,7 @@ function puños(T,g){
 // (distal = -y) la palma queda hacia -k·x, como en puños(). Devuelve dónde
 // queda el eje del puño: a lo largo de la mano y hacia la palma, en metros.
 // Sin vértices de mano no hay puño y las manos quedan relajadas.
-function puñosRealistas(T,g){
+export function puñosRealistas(T,g){
  const piel=g.getObjectByProperty('isSkinnedMesh',true),geo=piel.geometry,{position:p}=geo.attributes
  const v=new T.Vector3(),q=new T.Quaternion(),inv=new T.Quaternion(),abajo=new T.Vector3(0,-1,0)
  const puño={nudillo:0,palma:0},huesos=['Hand_L','Hand_R'].map(n=>g.getObjectByName(n))

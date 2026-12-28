@@ -56,3 +56,63 @@ body.driving #accion73{display:none}
  #dedos button{width:58px;height:58px}#dedos #golpear{width:70px;height:70px}#golpear svg{width:28px;height:28px}
  #pad{width:104px;height:104px}#stick{width:44px;height:44px}
 }
+
+/* Avisos de subir, bajar, entrar…: ficha oscura y discreta. En el computador va a la derecha,
+   sobre la velocidad, para no tapar la calle, el timón ni el personaje. */
+#action{background:#0d1417d9;color:#fff;border:1px solid #ffffff2b;border-radius:14px;padding:7px 15px 7px 7px;gap:10px;font-size:14px;font-weight:650;box-shadow:0 6px 18px #0007;backdrop-filter:blur(8px)}
+#action kbd{background:var(--lime);color:#14201c;border:0;border-radius:9px;min-width:28px;padding:6px 4px}
+@media(pointer:coarse){#action{background:#0d1417e0;color:#fff;border:1px solid #ffffff33;border-left:4px solid var(--lime);padding:11px 16px;font-weight:700;box-shadow:0 6px 18px #0007}}
+@media(pointer:fine) and (min-width:731px){
+ body:not(.mando) #dock{left:auto;right:var(--mx);transform:none;align-items:flex-end;bottom:calc(var(--bot) + 96px)}
+ body:not(.mando).driving #dock{bottom:calc(var(--bot) + 136px)}
+}
+/* Celular en vertical: el minimapa va arriba a la izquierda; las tarjetas de trabajo y de misión,
+   debajo de él a todo el ancho, y el botón de tanquear a la derecha, bajo la plata. */
+@media(orientation:portrait) and (max-width:730px){
+ #hud #trabajo,#hud #mision{left:var(--mx)!important;right:var(--mx)!important;top:calc(var(--top) + 208px)!important;width:auto!important;max-width:none!important}
+ #hud #tanque{left:auto;right:var(--mx);top:calc(var(--top) + 166px);bottom:auto}
+}
+/* Celular en horizontal: tanquear queda junto al minimapa y no sobre las flechas. */
+@media(pointer:coarse) and (max-height:480px){
+ #hud #tanque{left:calc(var(--mx) + 142px);right:auto;top:calc(var(--top) + 96px);bottom:auto}
+}
+
+/* ---- Estilo de los mandos: círculos negros con dibujo blanco y letreros sin caja, con borde negro,
+   como en los juegos de ciudad de la era de PlayStation 2. ---- */
+:root{--disco:#050607d9;--borde-letra:-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1.5px 0 #000,0 3px 7px #000c}
+:root{--i-carro:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%271.7%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M5%2017.500H3.500v-5L5%2011l1.700-4.600C7%205.600%207.700%205%208.600%205h6.800c.9%200%201.600.6%201.900%201.400L19%2011l1.500%201.500v5H19M5%2011h14M5%2017.500h14M5%2017.500V19h2.500v-1.500M16.500%2017.500V19H19v-1.500M6.500%2014h2M15.500%2014h2%27/%3E%3C/svg%3E");--i-salir:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%271.7%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M13%204H5v16h8M10%2012h11M17%208l4%204-4%204%27/%3E%3C/svg%3E");--i-pito:url("data:image/svg+xml,%3Csvg%20fill%3D%27%23fff%27%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M3%209h4l8-5v16l-8-5H3zm15-1a6%206%200%200%201%200%208l-1.400-1.400a4%204%200%200%200%200-5.200z%27/%3E%3C/svg%3E");--i-freno:url("data:image/svg+xml,%3Csvg%20fill%3D%27%23fff%27%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M5%205h14c1.500%200%202.500%201%202.500%202.500v9c0%201.500-1%202.500-2.500%202.500H5c-1.500%200-2.500-1-2.500-2.500v-9C2.500%206%203.500%205%205%205zM6.5%207.8a1.1%201.1%200%201%200%20.01%200zM6.5%2013.2a1.1%201.1%200%201%200%20.01%200zM12%207.8a1.1%201.1%200%201%200%20.01%200zM12%2013.2a1.1%201.1%200%201%200%20.01%200zM17.5%207.8a1.1%201.1%200%201%200%20.01%200zM17.5%2013.2a1.1%201.1%200%201%200%20.01%200z%27/%3E%3C/svg%3E");--i-gas:url("data:image/svg+xml,%3Csvg%20fill%3D%27%23fff%27%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M9%202h6c1.500%200%202.500%201%202.500%202.500v15c0%201.500-1%202.500-2.500%202.500H9c-1.500%200-2.500-1-2.500-2.500v-15C6.500%203%207.500%202%209%202zM9.8%204.2a1.1%201.1%200%201%200%20.01%200zM9.8%209a1.1%201.1%200%201%200%20.01%200zM9.8%2013.8a1.1%201.1%200%201%200%20.01%200zM9.8%2017.8a1.1%201.1%200%201%200%20.01%200zM14.2%204.2a1.1%201.1%200%201%200%20.01%200zM14.2%209a1.1%201.1%200%201%200%20.01%200zM14.2%2013.8a1.1%201.1%200%201%200%20.01%200zM14.2%2017.8a1.1%201.1%200%201%200%20.01%200z%27/%3E%3C/svg%3E");--i-bomba:url("data:image/svg+xml,%3Csvg%20fill%3D%27%23fff%27%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M4%203h9v18H4zm2%202.500V10h5V5.500zM14%208h2.500l3%203v7a2%202%200%200%201-4%200v-4H14v-2h3.500v6a.5.5%200%200%200%201%200v-6.300L14.800%2010H14z%27/%3E%3C/svg%3E")}
+
+body #dock #action{display:flex;flex-direction:row-reverse;align-items:center;gap:10px;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0;border-radius:0;color:#fff;font-weight:800;font-size:15px}
+body #dock #action span{text-shadow:var(--borde-letra)}
+body #dock #action[hidden]{display:none}
+body #dock #action{position:relative}
+body #dock #action::before{content:'';width:56px;height:56px;flex:none;border-radius:50%;border:2px solid #ffffff45;
+ background:var(--disco) var(--i-carro) center/30px no-repeat}
+body.driving #dock #action::before{background-image:var(--i-salir)}
+body #dock #action kbd{position:absolute;right:-5px;top:-5px;min-width:22px;height:22px;line-height:20px;padding:0 3px;border-radius:7px;background:#fff;color:#111;border:0;font-size:12px;text-align:center}
+@media(pointer:coarse),(max-width:730px){body #dock #action kbd{display:none}body #dock #action::before{width:62px;height:62px;background-size:34px}}
+.round,body #tools .round{background:var(--disco);border:2px solid #ffffff38;box-shadow:none;color:#fff}
+body #tools #pito{width:46px!important;height:46px;border-radius:50%!important;font-size:0!important;background:var(--disco) var(--i-pito) center/27px no-repeat;filter:none}
+body #pedals #back,body #pedals #go{width:76px;height:76px;border-radius:50%;font-size:0;background-color:var(--disco);background-position:center;background-repeat:no-repeat;background-size:44px;border:2px solid #ffffff38;box-shadow:none}
+body #pedals #back{background-image:var(--i-freno)}
+body #pedals #go{background-image:var(--i-gas);background-size:50px;border-color:#9fe3a6}
+body #pedals button:active,body #pedals button.held{filter:brightness(2.4)}
+body #flechas button{width:76px;height:76px;border-radius:50%;background:var(--disco);border:2px solid #ffffff38;box-shadow:none;color:#fff}
+body #flechas button.held{background:#fff;color:#000}
+body #dedos button{border-radius:50%;background:var(--disco);border:2px solid #ffffff38;box-shadow:none;font-size:0;color:#fff}
+body #dedos button span{display:none}
+body #dedos button svg{width:30px;height:30px}
+body #dedos #golpear{background:var(--disco)}
+body #equipo,body #hud #equipo{background:none;box-shadow:none;border:0;gap:6px}
+body #equipo button{border-radius:50%;background:var(--disco);border:2px solid #ffffff38;width:48px;height:48px;min-width:0;padding:0;display:grid;place-items:center}
+body #equipo button[aria-pressed=true],body #equipo button.on{background:#fff;color:#000}
+body #hud #tanque button{display:flex;align-items:center;gap:9px;background:none;color:#fff;padding:0;border-radius:0;font:800 14px system-ui;text-shadow:var(--borde-letra)}
+body #hud #tanque button[hidden]{display:none}
+body #hud #tanque button::before{content:'';width:48px;height:48px;flex:none;border-radius:50%;border:2px solid #9fe3a6;background:var(--disco) var(--i-bomba) center/27px no-repeat}
+/* Avisos: solo la letra. */
+body #toast{background:none;border-radius:0;font:800 17px system-ui;text-shadow:var(--borde-letra)}
+body #hud #trabajo,body #hud #trabajo:not(.activo),body #hud #mision,body #hud #mision.activa{background:none;border:0;box-shadow:none;backdrop-filter:none;text-shadow:var(--borde-letra)}
+body #hud #trabajo b,body #hud #mision b{color:#ffd66b}
+body #hud #trabajo small,body #hud #trabajo .meta,body #hud #mision .meta{opacity:1}
+body #hud #trabajo .ico{width:44px;height:44px;border-radius:50%;background:var(--disco);border:2px solid #ffffff38;text-shadow:none}
+body #hud #trabajo .cta{border-radius:999px;background:var(--disco);border:2px solid #ffffff57;color:#fff;text-shadow:none}

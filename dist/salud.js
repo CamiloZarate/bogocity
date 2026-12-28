@@ -11,13 +11,16 @@ const HOSPITAL=30000 // lo mínimo que cobra el hospital; sin plata, queda debie
 export function salud({hud,say,p,alMorir}){
  let vida=100,ultimo=-1e9,muerto=false,reloj=0
  const estilo=document.createElement('style')
- // La vida rodea el minimapa: verde, amarilla o roja; por dentro, en azul, el chaleco.
+ // El minimapa lo rodean la vida (mitad izquierda, con el chaleco por dentro en azul) y la
+ // gasolina (mitad derecha, la pinta gasolina.js). Las dos se llenan de abajo hacia arriba.
  estilo.textContent=`#vida{position:absolute;inset:0;pointer-events:none}
-  #vida circle{fill:none;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dasharray .25s,stroke .25s}
+  #vida circle{fill:none;stroke-linecap:round;transform:rotate(90deg);transform-origin:50% 50%;transition:stroke-dasharray .25s,stroke .25s}
   #vida .fondo{stroke:#0b1518cc;stroke-width:7;stroke-linecap:butt}
   #vida .salud{stroke:#3ee06a;stroke-width:5}#vida .blindaje{stroke:#5ab1ff;stroke-width:2.5}
+  #vida .gas{stroke:#ffa62b;stroke-width:5;opacity:0;transform:rotate(90deg) scaleY(-1)}#vida .gas.poco{stroke:#ff4d3d}
+  #vida .litros{bottom:21%}#vida .vida{bottom:33%}
   #vida.media .salud{stroke:#ffcc33}#vida.baja .salud{stroke:#ff4d3d}
-  #vida b{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);font:800 11px system-ui;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap}
+  #vida b{position:absolute;left:50%;transform:translateX(-50%);font:800 11px system-ui;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap}
   #golpeRojo{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .45s;
   background:radial-gradient(circle at 50% 50%,#0000 45%,#c0000099 100%)}
   #caida{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
@@ -30,7 +33,7 @@ export function salud({hud,say,p,alMorir}){
  document.head.appendChild(estilo)
  const caja=document.createElement('div')
  caja.id='vida'
- caja.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="fondo" cx="50" cy="50" r="46.5"/><circle class="salud" cx="50" cy="50" r="46.5" pathLength="100"/><circle class="blindaje" cx="50" cy="50" r="42" pathLength="100"/></svg><b>♥ <span class="n">100</span></b>'
+ caja.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="fondo" cx="50" cy="50" r="46.5"/><circle class="salud" cx="50" cy="50" r="46.5" pathLength="100"/><circle class="blindaje" cx="50" cy="50" r="42" pathLength="100"/><circle class="gas" cx="50" cy="50" r="46.5" pathLength="100"/></svg><b class="vida">♥ <span class="n">100</span></b><b class="litros"></b>'
  ;(document.getElementById?.('mini')??hud).appendChild(caja)
  const rojo=document.createElement('div');rojo.id='golpeRojo';document.body.appendChild(rojo)
  const caida=document.createElement('div');caida.id='caida';document.body.appendChild(caida)
@@ -47,7 +50,7 @@ export function salud({hud,say,p,alMorir}){
  }
  arsenal.alCambiar(pintarPlata);pintarPlata()
  const barra=caja.querySelector('.salud'),numero=caja.querySelector('.n'),blindaje=caja.querySelector('.blindaje')
- const arco=(c,v)=>{c.style.strokeDasharray=v+' 100';c.style.opacity=v>0?1:0}
+ const arco=(c,v)=>{c.style.strokeDasharray=v*.48+' 100';c.style.opacity=v>0?1:0}
  arsenal.alCambiar(()=>{arco(blindaje,arsenal.chaleco)})
 
  function pintar(){

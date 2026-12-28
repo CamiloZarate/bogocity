@@ -7,7 +7,7 @@ import {PERSONA} from './protagonista.js'
 const HOMBRES=['hombre20','hombre17','hombre07'],MUJERES=['mujer07','mujer14'],REPARTO='rappi01'
 const {sin,cos,acos,atan2,hypot,max,min}=Math
 
-export function pilotosReales({T,p,persona,mobile=false}){
+export function pilotosReales({T,p,persona,camara,mobile=false}){
  const CERCA=mobile?20:38,SOBRA=8,MAXIMO=mobile?3:9
  const gente=mobile?[HOMBRES[0],MUJERES[0],HOMBRES[1]]:[HOMBRES[0],MUJERES[0],HOMBRES[1],MUJERES[1],HOMBRES[2]]
  const puestos=new Map()
@@ -163,6 +163,87 @@ export function pilotosReales({T,p,persona,mobile=false}){
   }else if(sirve&&(conductores.size<AUTOS||p.seat===q))sentarConductor(q)
  }
 
+ // ---- Primera persona: las manos propias, con timón o manubrio ----
+ // Manos respecto a los ojos: ancho, alto y distancia al frente.
+ const VISTAS={volante:{mx:.17,my:-.23,mz:.47},manubrio:{mx:.29,my:-.27,mz:.46},punos:{mx:.17,my:-.21,mz:.36}}
+ const POSE_VISTA={auto:true,moto:true,hip:0,sz:0,shoulder:.43,lean:.09,hx:.2,manoY:.3,manoZ:-.4,pie:[.14,-.42,-.45]}
+ const vista=new T.Group();vista.visible=false
+ const cuero=new T.MeshStandardMaterial({color:0x17181b,roughness:.55,metalness:.1})
+ const metal=new T.MeshStandardMaterial({color:0x6b7076,roughness:.35,metalness:.8})
+ const tablero=new T.MeshStandardMaterial({color:0x0f1113,roughness:.85})
+ function pieza(grupo,geo,mat,x,y,z,rx=0,ry=0,rz=0){
+  const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.frustumCulled=false;grupo.add(m);return m
+ }
+ let mandos=null,propio=null,rumbo=0,giro=0,antes=false
+ function armarMandos(){
+  const caja=new T.BoxGeometry(1,1,1),barra=new T.CylinderGeometry(1,1,1,12)
+  // Timón: aro, tres radios y centro; detrás, el tablero.
+  const carro=new T.Group(),timon=new T.Group(),v=VISTAS.volante
+  pieza(timon,new T.TorusGeometry(v.mx,.017,10,40),cuero,0,0,0)
+  for(const a of [0,Math.PI,-Math.PI/2])pieza(timon,caja,cuero,Math.cos(a)*v.mx/2,Math.sin(a)*v.mx/2,0,0,0,a).scale.set(v.mx,.028,.014)
+  pieza(timon,barra,metal,0,0,0,Math.PI/2).scale.set(.045,.03,.045)
+  timon.position.set(0,v.my,-v.mz-.03);timon.rotation.x=-.32;carro.add(timon)
+  pieza(carro,caja,tablero,0,v.my-.2,-v.mz-.2).scale.set(1.7,.17,.24)
+  pieza(carro,caja,tablero,0,v.my-.1,-v.mz-.22,-.25).scale.set(.34,.07,.1)
+  // Manubrio: tubo, puños, espejos y velocímetro.
+  const moto=new T.Group(),dir=new T.Group(),m=VISTAS.manubrio,espejos=new T.Group()
+  pieza(dir,barra,metal,0,0,0,0,0,Math.PI/2).scale.set(.014,m.mx*2+.08,.014)
+  for(const s of [-1,1]){
+   pieza(dir,barra,cuero,s*m.mx,0,0,0,0,Math.PI/2).scale.set(.022,.11,.022)
+   pieza(espejos,barra,metal,s*.24,.06,-.03,0,0,-s*.5).scale.set(.006,.13,.006)
+   pieza(espejos,esfera,cuero,s*.285,.118,-.03).scale.set(.05,.028,.016)
+  }
+  pieza(dir,barra,metal,0,-.07,-.03,.35).scale.set(.028,.16,.028)
+  const reloj=pieza(espejos,caja,tablero,0,.035,-.04,-.5);reloj.scale.set(.12,.06,.03)
+  dir.add(espejos);dir.position.set(0,m.my-.01,-m.mz-.04);moto.add(dir)
+  vista.add(carro,moto)
+  return {carro,timon,moto,dir,espejos}
+ }
+ function armarPropio(clave){
+  const e={clave,g:null,brazos:null,ojos:new T.Vector3(),modo:''}
+  propio=e
+  modeloPersona(clave).then(modelo=>{
+   if(propio!==e)return
+   const g=modelo.clone(modelo.scene)
+   g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.frustumCulled=false}})
+   const hueso=n=>g.getObjectByName(n)
+   sentar({g,puesto:POSE_VISTA,piernas:null})
+   lugar(hueso('Head'),g,e.ojos,qa);e.ojos.y+=.08
+   // Sin cabeza: la cámara está en sus ojos.
+   hueso('Neck').scale.setScalar(.001)
+   e.brazos=['L','R'].map((l,i)=>({alto:hueso('UpperArm_'+l),bajo:hueso('LowerArm_'+l),punta:hueso('Hand_'+l),k:i?-1:1}))
+   g.rotation.y=Math.PI;g.position.set(0,-e.ojos.y,e.ojos.z+.07)
+   e.g=g;vista.add(g)
+  }).catch(x=>{console.warn('Manos',x)})
+ }
+ function manos(e,modo,golpe){
+  const v=VISTAS[modo]
+  for(const [i,l] of e.brazos.entries()){
+   const pega=modo==='punos'&&golpe>=0&&golpe<1&&i===1?sin(golpe*Math.PI):0
+   meta.set(l.k*v.mx*(1-pega*.6),e.ojos.y+v.my+pega*.08,e.ojos.z+v.mz-.07+pega*.22)
+   polo.set(l.k*.7,-1,-.25);alcanzar(l,e.g)
+  }
+ }
+ // modo: 'volante', 'manubrio', 'punos' o null.
+ function primera(dt,modo,golpe=-1){
+  if(!modo){if(antes){vista.visible=false;antes=false}return}
+  if(!antes){
+   antes=true;rumbo=p.a;giro=0
+   if(!vista.parent){camara.add(vista);mandos=armarMandos()}
+   vista.visible=true
+  }
+  const clave=persona()??PERSONA
+  if(propio?.clave!==clave){propio?.g?.removeFromParent();armarPropio(clave)}
+  const dA=atan2(sin(p.a-rumbo),cos(p.a-rumbo));rumbo=p.a
+  giro+=(max(-.22,min(.22,dt>0?dA/dt*.3:0))-giro)*min(1,dt*8)
+  mandos.carro.visible=modo==='volante';mandos.moto.visible=modo==='manubrio'
+  mandos.timon.rotation.z=-giro;mandos.dir.rotation.y=-giro*.6
+  mandos.espejos.visible=p.seat?.tipo!=='bike'
+  const e=propio
+  if(!e?.g)return
+  if(e.modo!==modo||modo==='punos'){e.modo=modo;manos(e,modo,golpe)}
+ }
+
  function revisar(q){
   const datos=q.obj.userData
   if(!datos.puesto)return
@@ -191,6 +272,7 @@ export function pilotosReales({T,p,persona,mobile=false}){
    // Las que salieron de las dos listas.
    for(const q of puestos.keys())if(!q.obj.parent||!q.obj.visible)quitar(q)
   },
+  primera,
   get cuantos(){return puestos.size},
   get manejando(){return conductores.size}
  }

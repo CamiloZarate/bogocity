@@ -20,7 +20,7 @@ async function abrir(){
  if(buffer.duration<40.82||abs(canal[pico])<.1)throw Error('Paisaje incompleto')
  return {buffer,ajuste:pico/buffer.sampleRate-.05}
 }
-export const cargarPaisaje=()=>descarga??=abrir().catch(()=>null)
+export const cargarPaisaje=()=>descarga??=abrir().catch(()=>{descarga=null;return null})
 
 // Proyección sobre el cauce dibujado. Sólo se examinan celdas al alcance
 // del oído. Los polígonos de agua quieta no producen sonido de corriente.

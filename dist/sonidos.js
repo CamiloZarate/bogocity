@@ -165,14 +165,16 @@ export function sonidos({contexto,oyente,mobile=false,distanciaCalle,piso}){
  let muestrasV8,banco,exterior,rebote,material=0,verde=false,px=Infinity,pz=Infinity
  const ultimos=new Int8Array(6).fill(-1)
  let bucles=[]
+ let reintentos=0
  async function cargar(){
   const ambiente=cargarPaisaje().then(b=>{detalles=b;paisaje?.instalar(b)})
-  if(!descarga)descarga=abrirBanco().catch(()=>null)
-  if(!descargaV8)descargaV8=abrirV8().catch(()=>null)
+  // Una descarga que falla (señal débil, la app recién abierta) no se guarda: se vuelve a pedir.
+  if(!descarga)descarga=abrirBanco().catch(()=>{descarga=null;return null})
+  if(!descargaV8)descargaV8=abrirV8().catch(()=>{descargaV8=null;return null})
   descargaV8.then(b=>{muestrasV8=b})
   banco=await descarga
-  if(banco)for(const adaptar of bucles)adaptar()
-  bucles=[]
+  if(banco){for(const adaptar of bucles)adaptar();bucles=[]}
+  else if(reintentos++<4)setTimeout(cargar,4000*reintentos)
   await Promise.all([descargaV8,ambiente])
   return !!banco
  }

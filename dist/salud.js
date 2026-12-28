@@ -11,12 +11,13 @@ const HOSPITAL=30000 // lo mínimo que cobra el hospital; sin plata, queda debie
 export function salud({hud,say,p,alMorir}){
  let vida=100,ultimo=-1e9,muerto=false,reloj=0
  const estilo=document.createElement('style')
- estilo.textContent=`#vida{left:var(--mx);bottom:calc(var(--bot) + clamp(148px,15vw,216px) + 11px);width:clamp(148px,15vw,216px);
-  display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000a}
-  #vida .barra{position:relative;flex:1;height:9px;border-radius:5px;background:#0b1518b3;border:1px solid #ffffff40;overflow:hidden}
-  #vida .barra i{display:block;height:100%;width:100%;background:#4cd964;transition:width .25s,background .25s}
-  #vida .barra u{position:absolute;left:0;bottom:0;height:3px;width:0;background:#5ab1ff;transition:width .25s}
-  #vida.baja .barra i{background:#ff4d3d}#vida.media .barra i{background:#ffcc33}
+ // La vida rodea el minimapa: verde, amarilla o roja; por dentro, en azul, el chaleco.
+ estilo.textContent=`#vida{position:absolute;inset:0;pointer-events:none}
+  #vida circle{fill:none;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dasharray .25s,stroke .25s}
+  #vida .fondo{stroke:#0b1518cc;stroke-width:7;stroke-linecap:butt}
+  #vida .salud{stroke:#3ee06a;stroke-width:5}#vida .blindaje{stroke:#5ab1ff;stroke-width:2.5}
+  #vida.media .salud{stroke:#ffcc33}#vida.baja .salud{stroke:#ff4d3d}
+  #vida b{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);font:800 11px system-ui;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap}
   #golpeRojo{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .45s;
   background:radial-gradient(circle at 50% 50%,#0000 45%,#c0000099 100%)}
   #caida{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
@@ -25,13 +26,12 @@ export function salud({hud,say,p,alMorir}){
   #plata{right:max(22px,env(safe-area-inset-right));top:calc(var(--top) + 54px);font:800 24px system-ui;color:#7dff9b;
   text-shadow:0 2px 0 #0b3a1a,0 0 8px #000c;letter-spacing:.02em;transition:transform .2s}
   #plata.sube{transform:scale(1.18)}#plata.baja,#plata.deuda{color:#ff8a7a}
-  @media(pointer:coarse),(max-width:730px){#plata{font-size:18px;right:calc(max(14px,env(safe-area-inset-right)) + 74px);top:calc(var(--top) + 58px)}#vida{bottom:auto;top:calc(var(--top) + 206px);width:150px}}
-  @media(max-width:360px){#vida{top:calc(var(--top) + 140px);width:96px}}
-  @media(max-height:480px){#vida{top:calc(var(--top) + 186px);width:130px}}`
+  @media(pointer:coarse),(max-width:730px){#plata{font-size:18px;right:calc(max(14px,env(safe-area-inset-right)) + 74px);top:calc(var(--top) + 58px)}}`
  document.head.appendChild(estilo)
  const caja=document.createElement('div')
- caja.id='vida';caja.innerHTML='<span>♥</span><div class="barra"><i></i><u></u></div><span class="n">100</span>'
- hud.appendChild(caja)
+ caja.id='vida'
+ caja.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="fondo" cx="50" cy="50" r="46.5"/><circle class="salud" cx="50" cy="50" r="46.5" pathLength="100"/><circle class="blindaje" cx="50" cy="50" r="42" pathLength="100"/></svg><b>♥ <span class="n">100</span></b>'
+ ;(document.getElementById?.('mini')??hud).appendChild(caja)
  const rojo=document.createElement('div');rojo.id='golpeRojo';document.body.appendChild(rojo)
  const caida=document.createElement('div');caida.id='caida';document.body.appendChild(caida)
  const plata=document.createElement('div');plata.id='plata';hud.appendChild(plata)
@@ -46,11 +46,12 @@ export function salud({hud,say,p,alMorir}){
   }
  }
  arsenal.alCambiar(pintarPlata);pintarPlata()
- const barra=caja.querySelector('i'),numero=caja.querySelector('.n'),blindaje=caja.querySelector('u')
- arsenal.alCambiar(()=>{blindaje.style.width=arsenal.chaleco+'%'})
+ const barra=caja.querySelector('.salud'),numero=caja.querySelector('.n'),blindaje=caja.querySelector('.blindaje')
+ const arco=(c,v)=>{c.style.strokeDasharray=v+' 100';c.style.opacity=v>0?1:0}
+ arsenal.alCambiar(()=>{arco(blindaje,arsenal.chaleco)})
 
  function pintar(){
-  barra.style.width=vida+'%';numero.textContent=Math.ceil(vida);blindaje.style.width=arsenal.chaleco+'%'
+  arco(barra,vida);numero.textContent=Math.ceil(vida);arco(blindaje,arsenal.chaleco)
   caja.classList.toggle('baja',vida<=30);caja.classList.toggle('media',vida>30&&vida<=60)
  }
  // El chaleco absorbe el 60 % de balas y golpes, no de los choques.

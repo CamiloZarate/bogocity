@@ -487,7 +487,9 @@ function sonidoInicial(e){
  }
  if(sound&&ac.state!=='running')sincronizarAudio()
 }
-for(const evento of ['pointerdown','pointerup','keydown'])addEventListener(evento,sonidoInicial,true)
+// En el iPhone instalado como app el audio a veces solo despierta al soltar el toque o al volver a la ventana.
+for(const evento of ['pointerdown','pointerup','touchend','click','keydown'])addEventListener(evento,sonidoInicial,true)
+for(const evento of ['pageshow','focus'])addEventListener(evento,()=>sincronizarAudio())
 // Un golpe fuerte tumba la moto y deja al piloto a un lado.
 function caerDeMoto(){
  const q=p.seat
@@ -590,7 +592,7 @@ const malos=enemigos({T,scene,p,altura,salud:jugadorSalud,despejado,objetivoY,
  alGolpear:(e,muerto,primera)=>{if(e.policia)ley.crimen(muerto?'bajaPolicia':primera?'policia':'herida')}})
 const ley=policia({T,scene,p,altura,say,hud:$('#hud'),salud:jugadorSalud,enemigos:malos,ruidos,
  despejado,accesible,alCapturar:()=>{mision.fallar(tr('Te capturaron'));camello.fallar();volver()},armado:()=>jugador.estado.arma>0})
-const jinetes=pilotosReales({T,p,mobile,persona:()=>jugador.persona})
+const jinetes=pilotosReales({T,p,mobile,camara:camera,persona:()=>jugador.persona})
 const mision=misiones({T,scene,p,altura,say,hud:$('#hud'),gente,alCompletar:id=>{uso.encargo(id);celular.conducta(3)}})
 const camello=trabajos({T,scene,p,altura,say,hud:$('#hud'),gente,paradas:paradasCiudad,ocupado:()=>mision.activa,buscado:()=>ley.estrellas,alPagar:()=>celular.conducta(2),alEntregar:d=>celular.entrega(d),alEmpezar:()=>celular.buscando(),mojado:()=>p.mojado||0})
 const aguacero=lluvia({T,scene,camera,say,mobile,nublar,contexto:()=>puedeSonar()?ac:null})
@@ -1366,7 +1368,8 @@ function tick(now){
    scene.userData.vidaZonaG?.(dt)
    gente.actualizar(dt,now)
   }
-  if(cargaInicial.hidden){aguacero.actualizar(dt,piso.offset< -1||piso.enTerminal);p.mojado=aguacero.fuerza;camaras.actualizar(dt);tanque.actualizar(dt);jinetes.actualizar(rides,cars,traffic);mision.actualizar(dt,now);camello.actualizar(dt,now);rutaGps.actualizar(p,metaRuta(),now);jugadorSalud.actualizar(dt);malos.actualizar(dt);ley.actualizar(dt,(jugador.estado.velocidad||0)<.5);mecanica.actualizar();if(!quieta)hogar.actualizar(dt);red.actualizar(dt,jugador.estado)}
+  if(cargaInicial.hidden){aguacero.actualizar(dt,piso.offset< -1||piso.enTerminal);p.mojado=aguacero.fuerza;camaras.actualizar(dt);tanque.actualizar(dt);jinetes.actualizar(rides,cars,traffic);
+  jinetes.primera(dt,p.seat?hood&&!p.seat.avion&&!p.seat.tm&&!p.seat.bus?p.seat.ride?'manubrio':'volante':null:!jugador.cam3&&jugador.arma===0?'punos':null,jugador.golpe);mision.actualizar(dt,now);camello.actualizar(dt,now);rutaGps.actualizar(p,metaRuta(),now);jugadorSalud.actualizar(dt);malos.actualizar(dt);ley.actualizar(dt,(jugador.estado.velocidad||0)<.5);mecanica.actualizar();if(!quieta)hogar.actualizar(dt);red.actualizar(dt,jugador.estado)}
   fachadas.actualizar({x:p.x,z:p.z,vx:p.v*sin(p.a),vz:-p.v*cos(p.a),dx:sin(p.a+p.aim),dz:-cos(p.a+p.aim)})
   if(now-uiTime>90){
    const volando=p.seat?.avion
@@ -1664,6 +1667,8 @@ if(opciones.has('sliders')){
  }
  ;(await import('./panelGrafico.js')).sliders({ciudad,renderer,espejos:mats.sonda.espejos,ir,soltar:()=>raton?.soltar()})
 }
+
+
 
 
 

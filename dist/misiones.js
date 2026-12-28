@@ -370,7 +370,13 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
  document.head.appendChild(estilo)
  const panel=document.createElement('button')
  panel.id='mision';panel.title=tr('Misión actual')
- panel.onclick=e=>{e.stopPropagation();if(actual)cancelar();else say(tr('Busca los puntos morados del mapa y habla con la persona.'))}
+ // Abandonar pide dos toques: en el celular uno solo se da sin querer.
+ let abandono=0
+ panel.onclick=e=>{e.stopPropagation()
+  if(!actual)return say(tr('Busca los puntos morados del mapa y habla con la persona.'))
+  if(performance.now()<abandono){abandono=0;cancelar()}
+  else{abandono=performance.now()+4000;say(tr('Toca otra vez para abandonar la misión'))}
+ }
  hud.appendChild(panel)
  const cuadro=document.createElement('div')
  cuadro.id='charla';cuadro.hidden=true
@@ -404,7 +410,25 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
  const flecha=new T.Mesh(new T.ConeGeometry(.7,1.4,4),new T.MeshBasicMaterial({color:0xff4d3d,fog:false}))
  flecha.rotation.x=Math.PI;flecha.visible=false;scene.add(flecha)
 
- function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify({hechas:[...hechas],postales:[...postales]}))}catch{}}
+ // La misión a medias también se guarda: al volver a entrar se retoma en el mismo paso.
+ let porRetomar=guardado.curso&&MISIONES.some(m=>m.id===guardado.curso.id)?guardado.curso:null
+ function guardar(){
+  const curso=actual?{id:actual.id,paso,total,pendientes:pendientes?[...pendientes]:undefined}:porRetomar??undefined
+  try{localStorage.setItem(CLAVE,JSON.stringify({hechas:[...hechas],postales:[...postales],curso}))}catch{}
+ }
+ function retomar(){
+  const c=porRetomar,m=MISIONES.find(m=>m.id===c.id)
+  // Seguir un carro necesita que ya haya tráfico.
+  if(m.pasos[c.paso]?.tipo==='seguir'&&!traffic.length)return
+  porRetomar=null
+  if(!m.pasos[c.paso]||hechas.has(m.id)&&!c.paso)return guardar()
+  actual=m;paso=c.paso;total=c.total||m.limite||0;iniciarPaso()
+  if(!actual)return
+  if(m.pasos[paso].tipo==='varios'&&c.pendientes?.length){pendientes=new Set(c.pendientes);colocarMetas();pintar();guardar()}
+  say(tr(m.titulo)+' · '+texto(m.pasos[paso]))
+ }
+ globalThis.addEventListener?.('pagehide',()=>{if(actual)guardar()})
+ globalThis.document?.addEventListener?.('visibilitychange',()=>{if(actual&&document.hidden)guardar()})
  const lugar=k=>typeof k==='string'?LUGARES[k]:k
  // Lugares activos del paso (para marcadores, minimapa y mapa grande)
  function destinos(){
@@ -439,7 +463,7 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
  function aceptar(){
   const q=charla;if(!q)return
   cerrarCharla()
-  actual=q.m;paso=0;total=actual.limite||0;anotar(actual.id,'inicios');iniciarPaso()
+  porRetomar=null;actual=q.m;paso=0;total=actual.limite||0;anotar(actual.id,'inicios');iniciarPaso()
   if(actual)say(tr(actual.titulo)+' · '+texto(actual.pasos[0]))
  }
 
@@ -453,7 +477,7 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
    seguido=traffic.filter(c=>c!==p.seat&&c.obj?.visible!==false).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0]||null
    if(!seguido)return cancelar(tr('No hay carros que seguir por aquí. Intenta en una calle con tráfico.'))
   }
-  colocarMetas();pintar()
+  colocarMetas();pintar();guardar()
  }
  function limpiarPaso(){seguido=null;flecha.visible=false}
  function avanzar(){
@@ -466,7 +490,7 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
   if(charla)cerrarCharla()
   if(m)anotar(m.id,'fallos')
   actual=null;limpiarPaso();for(const g of metas)g.visible=false;api.sucio=true
-  say(motivo||tr('Misión cancelada. {nombre} te sigue esperando.',{nombre:m?.personaje.nombre||tr('El personaje')}));pintar()
+  say(motivo||tr('Misión cancelada. {nombre} te sigue esperando.',{nombre:m?.personaje.nombre||tr('El personaje')}));pintar();guardar()
  }
  function completar(){
   const m=actual
@@ -478,9 +502,9 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
   hechas.add(m.id)
   if(nueva&&completa())extra=tr(' · ¡Terminaste la historia!')
   else if(capitulo()!==antes)extra=' · '+tr('Capítulo {n}: {titulo}',{n:capitulo()+1,titulo:tr(CAPITULOS[capitulo()][0])})
-  guardar();arsenal.sumar(pago);anotar(m.id,'logros');alCompletar?.(m.id)
+  actual=null;guardar();arsenal.sumar(pago);anotar(m.id,'logros');alCompletar?.(m.id)
   say(tr('¡Misión cumplida! +{plata}',{plata:pesos(pago)})+extra)
-  actual=null;limpiarPaso();for(const g of metas)g.visible=false;api.sucio=true;pintar()
+  limpiarPaso();for(const g of metas)g.visible=false;api.sucio=true;pintar()
  }
 
  let ultimoPanel=''
@@ -510,6 +534,7 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
  }
  api.actualizar=(dt,now)=>{
   postalCercana()
+  if(porRetomar&&!actual)retomar()
   if(!actual){pintar();return}
   const s=actual.pasos[paso]
   const k=1+.12*Math.sin(now/260)
@@ -542,7 +567,7 @@ export function misiones({T,scene,p,altura,say,hud,gente:personas,alCompletar}){
      const d=lugar(q)
      if(Math.hypot(d.x-p.x,d.z-p.z)<(s.radio||RADIO)){
       if(s.tipo==='varios'){
-       pendientes.delete(q)
+       pendientes.delete(q);guardar()
        if(pendientes.size){say(tr('Entregado en {lugar} · faltan {n}',{lugar:tr(d.nombre),n:pendientes.size}));colocarMetas();break}
       }
       return avanzar()

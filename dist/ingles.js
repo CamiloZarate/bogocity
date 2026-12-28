@@ -1,6 +1,10 @@
 // Interfaz en inglés: {texto en español: traducción}. La clave es el texto exacto que se pasa a tr().
 // Nombres de vías, lugares y personas se quedan en español. source/prueba_idioma.mjs revisa que no falte ninguna.
 export default {
+ "Fotomulta: te pasaste el semáforo en rojo":"Speed camera: you ran a red light",
+ "Fotomulta: ibas a {v} km/h":"Speed camera: you were doing {v} km/h",
+ "¡Ojo! Este carro tiene pico y placa hoy (termina en {n}).":"Heads up! This car is restricted today (plate ends in {n}).",
+ "Multa por pico y placa":"Fine for driving on a restricted day",
  "¡Se vino el aguacero! Calles resbalosas y domicilios mejor pagos.":"Downpour! Slippery streets and better-paid deliveries.",
  "Ya escampó":"The rain stopped",
  "extra por aguacero":"rain bonus",

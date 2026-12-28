@@ -51,7 +51,7 @@ try{
  // orienta a la calle: sin calles ni sedes cargadas queda sobre el terreno.
  await writeFile(join(tmp,'espacio.js'),'export const calleCercana=()=>[Infinity],ubicarAuto=(c,x,z,a)=>Object.assign(c,{x,z,a})')
  await writeFile(join(tmp,'sedes.js'),'export const apoyoAndino=()=>0,apoyoRosa=()=>0,apoyoUnilago=()=>0,apoyoNoroccidente=()=>0,apoyoSantaAna=()=>0')
- for(const n of ['idioma','salto','cartografia','arsenal','personajes','misiones','salud','multijugador','enemigos']){
+ for(const n of ['idioma','salto','cartografia','arsenal','personajes','misiones','salud','multijugador','piques','enemigos']){
   await copyFile(new URL(n+'.js',raiz),join(tmp,n+'.js'))
  }
  const [{arsenal},{personajes},{misiones},{salud},{multijugador}]=await Promise.all(

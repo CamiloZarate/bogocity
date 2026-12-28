@@ -588,7 +588,7 @@ const ley=policia({T,scene,p,altura,say,hud:$('#hud'),salud:jugadorSalud,enemigo
  despejado,accesible,alCapturar:()=>{mision.fallar(tr('Te capturaron'));camello.fallar();volver()},armado:()=>jugador.estado.arma>0})
 const mision=misiones({T,scene,p,altura,say,hud:$('#hud'),gente,alCompletar:id=>{uso.encargo(id);celular.conducta(3)}})
 const camello=trabajos({T,scene,p,altura,say,hud:$('#hud'),gente,paradas:paradasCiudad,ocupado:()=>mision.activa,buscado:()=>ley.estrellas,alPagar:()=>celular.conducta(2),alEntregar:d=>celular.entrega(d),alEmpezar:()=>celular.buscando()})
-const red=multijugador({T,scene,p,altura,piso,say,hud:$('#hud'),salud:jugadorSalud,sonar:(id,pos)=>{ruidos.disparo(id,pos);alarma(pos.x,pos.z)},liberar:stop,
+const red=multijugador({T,scene,p,altura,piso,say,hud:$('#hud'),salud:jugadorSalud,sonar:(id,pos)=>{ruidos.disparo(id,pos);alarma(pos.x,pos.z)},liberar:stop,cerrarCelular:()=>celular.cerrar(),
  ir:(x,z,a,nombre)=>{celular.cerrar();if(paused||hogar.ocupado||jugadorSalud.muerto||mision.activa)say(tr('Termina lo que estás haciendo para ir'));else viajar(x,z,a,.13,nombre)}})
 const mecanica=taller({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),auto:()=>ultimoAuto,reparar:c=>desgasteAutos.reparar(c),ley,alPagar:()=>ruidos.compra()})
 let ultimoAuto=null
@@ -693,6 +693,7 @@ const rutaGps=guia(async()=>{
 // Con una misión en marcha, su destino más cercano. Se mira dos veces por segundo, no en cada cuadro.
 let destinoMision=null,miradaMision=-1e9
 function metaRuta(){
+ if(red.meta)return red.meta
  if(mision.activa){
   const ahora=performance.now()
   if(ahora-miradaMision>500){
@@ -1652,3 +1653,5 @@ if(opciones.has('sliders')){
  }
  ;(await import('./panelGrafico.js')).sliders({ciudad,renderer,espejos:mats.sonda.espejos,ir,soltar:()=>raton?.soltar()})
 }
+
+

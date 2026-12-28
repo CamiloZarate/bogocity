@@ -11,6 +11,7 @@ import {sueloDePie} from './personajes.js'
 import {cars} from './cars.js'
 import {semilla,iniciarCaida,posarCaida,libreParaCaer,personaJugador} from './enemigos.js'
 import {tr,sinIdioma} from './idioma.js'
+import {piques} from './piques.js'
 import {doble,glifo,segun} from './leyendas.js'
 
 const opciones=new URLSearchParams(location.search)
@@ -21,12 +22,14 @@ function preferencia(clave){
 const ENVIO=.1,PREMIO=2000
 const COLORES=['#ff5c5c','#4fc3ff','#ffd84f','#7dff9b','#ff8cf0','#4f7dff','#c6ff4f','#4fffe0']
 
-export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,ir}){
+export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,ir,cerrarCelular}){
  let ws=null,yo=null,nombre=preferencia('nombre'),sala=opciones.get('sala')||preferencia('sala')||'parche'
  let reloj=0,envio=0,reintento=0,bajas=0,caido=false,estado=null,visto=0,buscarAmigo=false
  // Los que ya estaban al entrar: sólo el recién llegado se corre.
  const antes=new Set()
  const otros=new Map()
+
+ const carreras=piques({T,scene,p,altura,say,hud,enviar:m=>enviar(m),yo:()=>yo,nombre:()=>nombre,repintar:()=>pintar(),cerrarCelular})
 
  // ---- Interfaz ----
  const estilo=document.createElement('style')
@@ -110,6 +113,7 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
   const boton=panel.querySelector('.partida')
   boton.disabled=!!partida
   boton.onclick=()=>{if(partida||!yo)return;enviar({t:'partida',dura:300,meta:10});empezarPartida(300,10,'')}
+  panel.appendChild(carreras.vista())
   panel.appendChild(charla)
  }
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
@@ -224,6 +228,7 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
 
  // ---- Red ----
  function limpiarSala(){
+  carreras.limpiar()
   for(const o of otros.values())quitar(o)
   otros.clear();antes.clear()
   partida=null;bajas=0;marcador.hidden=final.hidden=true
@@ -316,7 +321,7 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
   if(m.t==='chat'&&!(typeof m.texto==='string'&&m.texto.trim()&&m.texto.length<=120))return
   if(m.t==='partida'&&!(Number.isFinite(m.dura)&&m.dura>0&&m.dura<=1800&&Number.isInteger(m.meta)&&m.meta>0&&m.meta<=100))return
   if(m.t==='tiro'&&(trazos.length>=64||![m.x,m.y,m.z,m.tx,m.ty,m.tz].every(Number.isFinite)))return
-  if(m.t==='sale'){const o=otros.get(m.de);if(o){const aviso=tr('{nombre} salió',{nombre:o.nombre});say(aviso);linea('',aviso,'#9fe6ff');quitar(o);otros.delete(m.de);pintar()}return}
+  if(m.t==='sale'){const o=otros.get(m.de);if(o){const aviso=tr('{nombre} salió',{nombre:o.nombre});say(aviso);linea('',aviso,'#9fe6ff');carreras.fuera(m.de);quitar(o);otros.delete(m.de);pintar()}return}
   const o=otro(m.de)
   if(m.t==='entrar'){
    enviarPosicion(reloj===visto)
@@ -338,6 +343,7 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
   else if(m.t==='tiro'){trazo(m);o.ataque=0;sonar?.(ARMAS[o.meta.m]?.id,{x:+m.x,z:+m.z})}
   else if(m.t==='cae'){o.caida=0.001;linea('',tr('{nombre} cayó',{nombre:o.nombre||tr('Alguien')}),'#ff8a7a')}
   else if(m.t==='chat')linea(o.nombre||'…',m.texto.slice(0,120),o.color)
+  else if(m.t==='pique')carreras.recibir(m,o.nombre||tr('alguien'))
   else if(m.t==='partida')empezarPartida(m.dura,m.meta,o.nombre)
   else if(m.t==='golpe'){
    const antes=salud.muerto
@@ -457,6 +463,12 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
  // Minimapa: un triángulo del color de cada jugador apuntando hacia donde mira.
  // Si está fuera del círculo, una flecha en el borde con su color.
  function mini(map,scale){
+  const punto=carreras.meta()
+  if(punto){
+   const dx=(punto.x-p.x)*scale,dz=(punto.z-p.z)*scale,r=Math.hypot(dx,dz),k=r>185?185/r:1
+   map.save();map.setTransform(1,0,0,1,0,0);map.fillStyle='#ffdb61';map.strokeStyle='#0b1518';map.lineWidth=5
+   map.beginPath();map.arc(220+dx*k,220+dz*k,13,0,Math.PI*2);map.stroke();map.fill();map.restore()
+  }
   for(const o of otros.values()){
    if(!o.listo)continue
    const a=o.ahora,dx=(a.x-p.x)*scale,dz=(a.z-p.z)*scale,r=Math.hypot(dx,dz)
@@ -480,6 +492,8 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
   // Para el mapa grande (G)
   puntos:()=>[...otros.values()].filter(o=>o.listo).map(o=>({x:o.ahora.x,z:o.ahora.z,nombre:o.nombre||'…',color:o.color})),
   get activo(){return !!yo},
+  // A dónde va el pique en curso, para marcar la ruta.
+  get meta(){return carreras.meta()},
   // Llamado por accion.js en cada disparo propio
   tiro(x,y,z,tx,ty,tz){if(yo)enviar({t:'tiro',x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),tx:+tx.toFixed(2),ty:+ty.toFixed(2),tz:+tz.toFixed(2)})},
   actualizar(dt,propio){
@@ -492,6 +506,7 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
     enviarPosicion()
    }
    actualizarPartida(dt)
+   carreras.actualizar()
    if(abrirChat.hidden===!!yo){abrirChat.hidden=!yo;if(!yo)cerrarChat()}
    const k=1-Math.exp(-dt*10)
    for(const o of otros.values()){

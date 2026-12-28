@@ -74,6 +74,7 @@ export default {
  "Actualiza el equipo y el navegador.":"Update your device and browser.",
  "O abre el enlace en Google Chrome.":"Or open the link in Google Chrome.",
  "Tu navegador no tiene activos los gráficos 3D (WebGL 2). Prueba esto:":"3D graphics (WebGL 2) are not enabled in your browser. Try this:",
+ "Abrir en Chrome":"Open in Chrome",
  "Copiar enlace":"Copy link",
  "Enlace copiado":"Link copied",
  "¡Te caíste de la moto!":"You fell off the bike!",

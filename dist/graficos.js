@@ -35,8 +35,20 @@ export function volver(avisar,espera=1500,veces=telefono?VECES:1){
  setTimeout(()=>location.reload(),espera)
 }
 export async function abrirGraficos(lienzo,opciones,avisar){
- const gl=lienzo.getContext('webgl2',opciones)
- if(!gl)return gl
+ let gl=lienzo.getContext('webgl2',opciones)
+ // Muchas veces el «no» es pasajero (la gráfica ocupada o recién caída): se insiste, pidiendo cada vez menos.
+ for(const espera of [400,1200,2500]){
+  if(gl)break
+  await new Promise(r=>setTimeout(r,espera))
+  gl=lienzo.getContext('webgl2',{...opciones,powerPreference:'default'})||lienzo.getContext('webgl2')
+ }
+ if(!gl){
+  // Y una sola recarga antes de dar la ayuda.
+  if(globalThis.location?.reload&&globalThis.navigator?.onLine!==false&&otraVez(undefined,undefined,1)){
+   location.reload();return new Promise(()=>{})
+  }
+  return gl
+ }
  if(gl.isContextLost()){
   const volvio=await new Promise(r=>{
    lienzo.addEventListener('webglcontextlost',e=>e.preventDefault(),{once:true})

@@ -50,4 +50,10 @@ export function ayudaGraficos(status){
  const otra=document.createElement('button');otra.type='button';otra.textContent=tr('Volver a intentar')
  otra.onclick=()=>location.reload()
  status.append(lista,copiar,otra)
+ // En Android, un toque lleva a Chrome: desde el navegador de otra app casi nunca hay gráficos 3D.
+ if(/Android/i.test(navigator.userAgent)){
+  const chrome=document.createElement('button');chrome.type='button';chrome.textContent=tr('Abrir en Chrome')
+  chrome.onclick=()=>{location.href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'}
+  status.append(chrome)
+ }
 }

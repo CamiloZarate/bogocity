@@ -3,6 +3,11 @@
 export default {
  "El tanque ya está lleno":"The tank is already full",
  "No te alcanza para tanquear":"You can't afford to fill up",
+ "Gasolina comprada · -{plata}":"Fuel bought · -{plata}",
+ "Te quedaste sin gasolina":"You ran out of fuel",
+ "Comprar aquí":"Buy here",
+ "Seguir en reserva":"Keep going on reserve",
+ "Comprar gasolina":"Buy fuel",
  "Tanque lleno · -{plata}":"Tank full \u00b7 -{plata}",
  "Poca gasolina: tanquea en una gasolinera (los puntos rojos del mapa)":"Low fuel: fill up at a gas station (red on the map)",
  "Tanquear":"Fill up",

@@ -178,7 +178,14 @@ export function pilotosReales({T,p,persona,camara,renderer,escena,mobile=false,f
   scooter:{ancho:.27,y:-.27,z:.44,carenaje:true},
   bici:{ancho:.25,y:-.29,z:.46,bici:true}
  }
- const PUNOS={ancho:.17,y:-.21,z:.36}
+ // La guardia se acomoda a la pantalla (acomodar): en un celular parado las manos van juntas y más arriba.
+const PUNOS={ancho:.17,y:-.19,z:.38}
+function acomodar(camara){
+ const alto=Math.tan(camara.fov*Math.PI/360),parada=camara.aspect<1
+ PUNOS.z=parada?.44:.38
+ PUNOS.ancho=Math.min(.17,alto*camara.aspect*PUNOS.z*.47)
+ PUNOS.y=-alto*PUNOS.z*(parada?.3:.55)
+}
  const POSE_VISTA={auto:true,moto:true,hip:0,sz:0,shoulder:.43,lean:.09,hx:.2,manoY:.3,manoZ:-.4,pie:[.14,-.42,-.45]}
  const vista=new T.Group();vista.visible=false
  const cuero=new T.MeshStandardMaterial({color:0x17181b,roughness:.55,metalness:.1})
@@ -296,7 +303,7 @@ export function pilotosReales({T,p,persona,camara,renderer,escena,mobile=false,f
    if(propio!==e)return
    // Copia propia de la geometría: los dedos que cierran son un morph.
    const g=escenaEditable(modelo,false)
-   e.medida=puñosRealistas(T,g)
+   e.medida=puñosRealistas(T,g,3.7)
    g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.frustumCulled=false}})
    const hueso=n=>g.getObjectByName(n)
    const reposo=['L','R'].map(l=>{
@@ -321,19 +328,21 @@ export function pilotosReales({T,p,persona,camara,renderer,escena,mobile=false,f
   return m.makeBasis(d,n,t)
  }
  const dedos=new T.Vector3(),palma=new T.Vector3(),mano=new T.Quaternion(),reves=new T.Quaternion()
+ let zurda=1,pegando=false
  function manos(e,modo,golpe){
   const punos=modo==='punos',moto=modo==='manubrio'
   const v=punos?PUNOS:estilo
-  const cierre=punos?1:moto?.82:.72
+  const cierre=punos?1:moto?.62:.55
   for(const [i,l] of e.brazos.entries()){
-   const k=l.k,pega=punos&&golpe>=0&&golpe<1&&i===1?sin(golpe*Math.PI):0
-   if(punos){dedos.set(-k*.15,.45,1);palma.set(-k,0,0)}
+   const k=l.k,// Un puño y luego el otro.
+   pega=punos&&golpe>=0&&golpe<1&&i===zurda?sin(golpe*Math.PI):0
+   if(punos){dedos.set(-k*.22,.12,1);palma.set(-k*.45,-1,0)}
    else if(moto){dedos.set(-k*.12,-.3,1);palma.set(0,-1,-.25)}
    else{dedos.set(-k*.3,.1,1);palma.set(-k,0,0)}
    dedos.normalize();palma.addScaledVector(dedos,-palma.dot(dedos)).normalize()
    // Punto que rodean los dedos, del espacio de la cámara al de la persona.
    const ancho=punos?v.ancho:moto?v.ancho:v.r*.97
-   meta.set(k*ancho*(1-pega*.6),e.ojos.y+v.y+pega*.08,e.ojos.z+.07+v.z+pega*.22)
+   meta.set(k*ancho*(1-pega*.85),e.ojos.y+v.y+pega*.13,e.ojos.z+.07+v.z+pega*.3)
    const m=e.medida
    if(m)meta.addScaledVector(dedos,-m.nudillo).addScaledVector(palma,-m.palma)
    polo.set(k*.75,-1,-.2);alcanzar(l,e.g)
@@ -348,18 +357,23 @@ export function pilotosReales({T,p,persona,camara,renderer,escena,mobile=false,f
  function primera(dt,modo,golpe=-1){
   if(!modo){if(antes){vista.visible=false;antes=false;vehiculo=null}return}
   if(!antes){
-   antes=true;rumbo=p.a;giro=0;cuadro=0
+   antes=true;rumbo=p.a;giro=0;cuadro=0;aspecto=0
    if(!vista.parent){camara.add(vista);mandos=armarMandos()}
    vista.visible=true
   }
   const clave=persona()??PERSONA
   if(propio?.clave!==clave){propio?.g?.removeFromParent();armarPropio(clave)}
   const manejando=modo!=='punos'
+  if(!manejando){
+   if(golpe>=0&&!pegando)zurda=1-zurda
+   pegando=golpe>=0
+   if(aspecto!==camara.aspect){aspecto=camara.aspect;acomodar(camara);if(propio)propio.modo=''}
+  }
   if(manejando&&(vehiculo!==p.seat||aspecto!==camara.aspect)){
    vehiculo=p.seat;aspecto=camara.aspect;estilo=estiloDe(p.seat);ajustar()
    if(propio)propio.modo=''
   }
-  if(!manejando){mandos.carro.visible=mandos.moto.visible=false;vehiculo=null}
+  if(!manejando){mandos.carro.visible=mandos.moto.visible=false;if(vehiculo){vehiculo=null;aspecto=0}}
   else{
    const dA=atan2(sin(p.a-rumbo),cos(p.a-rumbo));rumbo=p.a
    giro+=(max(-.2,min(.2,dt>0?dA/dt*.28:0))-giro)*min(1,dt*8)

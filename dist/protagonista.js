@@ -497,7 +497,8 @@ function puños(T,g){
 // (distal = -y) la palma queda hacia -k·x, como en puños(). Devuelve dónde
 // queda el eje del puño: a lo largo de la mano y hacia la palma, en metros.
 // Sin vértices de mano no hay puño y las manos quedan relajadas.
-export function puñosRealistas(T,g){
+// vuelta: cuánto se enrollan los dedos, en radianes. De cerca (primera persona) se piden más.
+export function puñosRealistas(T,g,vuelta=2.3){
  const piel=g.getObjectByProperty('isSkinnedMesh',true),geo=piel.geometry,{position:p}=geo.attributes
  const v=new T.Vector3(),q=new T.Quaternion(),inv=new T.Quaternion(),abajo=new T.Vector3(0,-1,0)
  const puño={nudillo:0,palma:0},huesos=['Hand_L','Hand_R'].map(n=>g.getObjectByName(n))
@@ -508,7 +509,7 @@ export function puñosRealistas(T,g){
   q.setFromUnitVectors(hueso.position.clone().normalize(),abajo);inv.copy(q).invert()
   const lista=listas[i],offset=new Float32Array(p.count*3)
   const local=lista.map(j=>v.fromBufferAttribute(p,j).sub(mano).applyQuaternion(q).toArray())
-  const largo=max(...local.map(a=>-a[1])),nudillo=.57*largo,radio=(largo-nudillo)/2.3
+  const largo=max(...local.map(a=>-a[1])),nudillo=.57*largo,radio=(largo-nudillo)/vuelta
   // Eje del doblez a un radio del centro de los dedos, del lado de la palma.
   const nudillos=local.filter(a=>abs(-a[1]-nudillo)<.01)
   const eje=nudillos.reduce((t,a)=>t+a[0]*k,0)/max(1,nudillos.length)-radio

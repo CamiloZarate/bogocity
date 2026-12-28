@@ -175,8 +175,10 @@ function dinamica(p,c,dt,f,s,freno){
  const batalla=bus?(c.tm?5.37:clip((c.dimensiones?.w??2.5)-(c.dimensiones?.z??-2.5),4,6.5)):c.sport?2.65:clip(((c.dimensiones?.w??1.34)-(c.dimensiones?.z??-1.34))*(c.obj.scale?.z||1),1,4.4)
  const velocidad=abs(p.v),anterior=p.v
  const propio=bus?POR_BUS[c.real]:bici?null:rendimiento(c)
- const maxSpeed=propio?propio[0]:bus?16.7:c.ride?(bici?10:21):c.sport?28:van?17:c.suv?20:19
- const potencia=propio?propio[1]:bus?3.65:c.ride?(bici?2.65:6.2):c.sport?9.2:van?4.45:c.suv?5.7:6.6
+ // Carros y motos particulares: un poco más de final y bastante más salida.
+ const brio=bus||bici?1:1.12,salida=bus||bici?1:1.22
+ const maxSpeed=brio*(propio?propio[0]:bus?16.7:c.ride?(bici?10:21):c.sport?28:van?17:c.suv?20:19)
+ const potencia=salida*(propio?propio[1]:bus?3.65:c.ride?(bici?2.65:6.2):c.sport?9.2:van?4.45:c.suv?5.7:6.6)
  // Los súper van perfilados: frena menos el aire y frenan más las pastillas.
  const veloz=maxSpeed>40
  c.vmax=maxSpeed
@@ -192,10 +194,10 @@ function dinamica(p,c,dt,f,s,freno){
  p.v=clip(Math.sign(siguiente)*max(0,abs(siguiente)-(retencion*patina+friccion)*dt),-(bici?1.7:c.ride||bus?3:7),maxSpeed)
  if(detener&&anterior*p.v<=0)p.v=0
  // Con las flechas táctiles (p.flechas) el volante llega antes y cierra un poco más: el dedo no anticipa como en teclado.
- const ritmo=(s*p.steer<=0?10.6:(c.ride?10:8.7)/(1+.036*velocidad))*(p.flechas?2.4:1)
+ const ritmo=(s*p.steer<=0?10.6:(c.ride?13:12)/(1+.026*velocidad))*(p.flechas?2.4:1)
  p.steer+=(s-p.steer)*(1-Math.exp(-ritmo*dt))
- const agarre=(propio?propio[2]:bus?3.9:bici?3.6:c.ride?6.7:c.sport?9:van?5.2:c.suv?6.4:7.4)*patina
- const curva=(c.ride?.66:.69)*(p.flechas?1.2:1)/batalla
+ const agarre=(bus||bici?1:1.15)*(propio?propio[2]:bus?3.9:bici?3.6:c.ride?6.7:c.sport?9:van?5.2:c.suv?6.4:7.4)*patina
+ const curva=(c.ride?.76:.8)*(p.flechas?1.2:1)/batalla
  const k=p.steer*curva/hypot(1,curva*p.v*p.v/agarre)
  p.volante=Math.atan(k*batalla)
  const lateral=p.v*p.v*k,acel=clip((p.v-anterior)/max(.001,dt),-10,8)
@@ -207,6 +209,21 @@ function dinamica(p,c,dt,f,s,freno){
 }
 function soltar(p){
  p.balance=p.empuje=p.arrastre=p.volante=0
+ p.cabeceo=p.ladeo=p.vcabeceo=p.vladeo=0;p.bote=null
+}
+// Suspensión a la vista: la carrocería se va con el frenazo y la curva, rebota un poco al volver
+// y absorbe los saltos de andén. No toca la física, sólo cómo se dibuja.
+function suspension(p,c,dt){
+ const paso=min(.033,dt),tieso=c.ride?150:105,freno=c.ride?9:7.2
+ p.vcabeceo+=((p.empuje-p.cabeceo)*tieso-p.vcabeceo*freno)*paso;p.cabeceo+=p.vcabeceo*paso
+ p.vladeo+=((p.balance-p.ladeo)*tieso-p.vladeo*freno)*paso;p.ladeo+=p.vladeo*paso
+ // Un andén o un salto del piso sacude la carrocería. La altura no se toca: es la del apoyo.
+ const suelo=c.obj.position.y,salto=p.bote==null?0:suelo-p.bote
+ p.bote=suelo
+ if(abs(salto)>.02&&abs(salto)<.4)p.vcabeceo+=salto*260
+ // El piso irregular se siente más entre más rápido.
+ p.rodado=(p.rodado||0)+abs(p.v)*dt
+ if(abs(p.v)>3)c.obj.rotation.z+=min(1,abs(p.v)/18)*(sin(p.rodado*2.3)+.6*sin(p.rodado*5.1))*.0022
 }
 // Cada modelo anda distinto: [velocidad máxima en m/s, potencia, agarre].
 // Los súper carros y las motos de alto cilindraje corren más que un carro o una
@@ -267,8 +284,9 @@ export function step(dt,f,s,brake,run,piso,marcha){
    // ubicarAuto restablece la rasante en cada paso. Nunca realimentar
    // la suspensión visual al cálculo de gravedad ni al de colisiones.
    if(c.inclinacionVial==null)c.inclinacionVial=c.obj.rotation.x
-   c.obj.rotation.x+=p.empuje*(c.ride?.0021:c.sport?.0016:.0027)
-   c.obj.rotation.z+=(c.ride?-Math.atan(p.balance/9.81)*.76:p.balance*(c.sport?.002:c.suv?.005:.0037))
+   suspension(p,c,dt)
+   c.obj.rotation.x+=p.cabeceo*(c.ride?.0032:c.sport?.0026:.0046)
+   c.obj.rotation.z+=(c.ride?-Math.atan(p.balance/9.81)*.76:p.ladeo*(c.sport?.0032:c.suv?.0085:.0062))
    if(c.wheels)for(let w of c.wheels)w.rotation.x-=dt*p.v/.357
   }
  }else{

@@ -424,9 +424,15 @@ export function mapa(p,cambiar,viajar,paradas=[],extras=()=>[],sectores=()=>[],r
    g.lineWidth=4;g.strokeStyle='#0d1d25';g.strokeText(nombre,x,y);g.fillStyle=color;g.fillText(nombre,x,y)
    ocupados.push([x,y,m,8])
   }
-  for(const {x:ex,z:ez,nombre,color='#b05cff',clave} of extras()){
+  for(const {x:ex,z:ez,nombre,color='#b05cff',clave,pintar} of extras()){
    const rotulado=tr(nombre)
    const [x,y]=proyectar(ex,ez),tono=colorMapa(color)
+   // Los demás jugadores de la sala: su bolita, siempre visible aunque esté fuera del plano.
+   if(pintar){
+    const u=limitar(x,18,w-18),v=limitar(y,18,h-18)
+    pintar(g,u,v);ocupados.push([u,v,17,17]);rotuloFijo(rotulado,u,v+(v<h-40?26:-26),tono)
+    continue
+   }
    if(clave){
     // La historia y el objetivo de la misión nunca se ocultan: más grandes, con borde
     // blanco y, si quedan fuera del plano, como flecha en el borde con la distancia.

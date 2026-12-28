@@ -1206,7 +1206,7 @@ export default {
  "Jugar en línea":"Play online",
  "Tu nombre":"Your name",
  "Sala":"Room",
- "Al entrar compartes tu nombre y posición en el juego con los demás de la sala.":"When you join, everyone in the room sees your name and in-game position.",
+ "Al entrar compartes tu nombre, tu foto y tu posición en el juego con los demás de la sala.":"When you join, everyone in the room sees your name, photo and in-game position.",
  "Jugador":"Player",
  "{n} bajas":"Kills: {n}",
  "Ir":"Go",

@@ -87,7 +87,7 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
    nombre=cuenta.nombre.slice(0,18)
    panel.innerHTML=`<b>${tr('Jugar en línea')}</b><small>${tr('Juegas como {nombre}',{nombre:esc(nombre)})}</small>
     <input class="sala" placeholder="${tr('Sala')}" maxlength="32" value="${esc(sala)}">
-    <button class="entrar">${tr('Entrar')}</button><small>${tr('Al entrar compartes tu nombre y posición en el juego con los demás de la sala.')}</small>`
+    <button class="entrar">${tr('Entrar')}</button><small>${tr('Al entrar compartes tu nombre, tu foto y tu posición en el juego con los demás de la sala.')}</small>`
    panel.querySelector('.entrar').onclick=()=>{
     sala=(panel.querySelector('.sala').value.trim().toLowerCase().replace(/[^\w-]/g,'')||'parche').slice(0,32)
     try{localStorage.setItem('bogotown.nombre',nombre);localStorage.setItem('bogotown.sala',sala)}catch{}
@@ -299,7 +299,7 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
   if(m.t==='hola'){
    if(yo||m.de||typeof m.id!=='string'||!Array.isArray(m.jugadores)||m.jugadores.length>15||
       m.jugadores.some(j=>typeof j?.id!=='string'||typeof j.nombre!=='string'))return
-   yo=m.id;mostrar(false);enviar({t:'entrar',nombre});enviarPosicion()
+   yo=m.id;mostrar(false);enviar({t:'entrar',nombre,foto:miFoto()});enviarPosicion()
    for(const j of m.jugadores){antes.add(j.id);const o=otro(j.id);o.nombre=j.nombre.slice(0,18);etiquetar(o)}
    const desviada=!entro&&sala!==pedida;entro=true
    say(desviada?tr('No se pudo entrar a {llena}. Quedaste en la sala {sala}.',{llena:pedida,sala}):m.jugadores.length?tr('Entraste a la sala {sala} · {nombres}',{sala,nombres:m.jugadores.map(j=>j.nombre).join(', ')}):
@@ -323,7 +323,9 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
   if(m.t==='tiro'&&(trazos.length>=64||![m.x,m.y,m.z,m.tx,m.ty,m.tz].every(Number.isFinite)))return
   if(m.t==='sale'){const o=otros.get(m.de);if(o){const aviso=tr('{nombre} salió',{nombre:o.nombre});say(aviso);linea('',aviso,'#9fe6ff');carreras.fuera(m.de);quitar(o);otros.delete(m.de);pintar()}return}
   const o=otro(m.de)
+  if(m.t==='foto'){ponerFoto(o,m.foto);return}
   if(m.t==='entrar'){
+   ponerFoto(o,m.foto);enviar({t:'foto',foto:miFoto()})
    enviarPosicion(reloj===visto)
    const nuevo=!o.nombre;o.nombre=m.nombre.slice(0,18);etiquetar(o);if(nuevo){say(tr('{nombre} entró a la sala',{nombre:m.nombre}));linea('',tr('{nombre} entró a la sala',{nombre:o.nombre}),'#9fe6ff')}pintar()}
   else if(m.t==='pos'){
@@ -413,14 +415,44 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
   o.auto=copia
   return copia
  }
+ // ---- La bolita de cada jugador: su foto de Google (o la inicial) con el borde de su color ----
+ // Solo se aceptan fotos de Google: un enlace cualquiera serviría para rastrear a los demás.
+ const FOTO=/^https:\/\/[\w.-]+\.googleusercontent\.com\//,fotos=new Map()
+ const miFoto=()=>perfil()?.foto||''
+ function ponerFoto(o,url){
+  if(o.foto||typeof url!=='string'||url.length>300||!FOTO.test(url))return
+  o.foto=url
+  let img=fotos.get(url)
+  if(!img){
+   img=new Image();img.crossOrigin='anonymous';img.referrerPolicy='no-referrer';img.src=url;fotos.set(url,img)
+  }
+  img.addEventListener?.('load',()=>{if(otros.get(o.id)===o)etiquetar(o)},{once:true})
+  if(img.complete&&img.naturalWidth)etiquetar(o)
+ }
+ function bolita(x,cx,cy,r,o,giro=0){
+  if(!x.arc||!x.save||!x.fillText)return
+  // Dentro de un dibujo girado, la cara se endereza.
+  const img=fotos.get(o.foto)
+  x.save()
+  if(giro)x.rotate(giro)
+  x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fillStyle=o.caida?'#888':o.color;x.fill()
+  x.beginPath();x.arc(cx,cy,r*.84,0,Math.PI*2);x.fillStyle='#0b1518';x.fill()
+  if(img?.complete&&img.naturalWidth){x.clip();x.drawImage(img,cx-r*.84,cy-r*.84,r*1.68,r*1.68)}
+  else{
+   x.font=`800 ${Math.round(r)}px system-ui`;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff'
+   x.fillText((o.nombre||'?').charAt(0).toUpperCase(),cx,cy+r*.06)
+  }
+  x.restore()
+ }
  function etiquetar(o){
   if(o.etiqueta){o.g.remove(o.etiqueta);o.etiqueta.material.map.dispose();o.etiqueta.material.dispose()}
-  const c=document.createElement('canvas');c.width=256;c.height=64
+  const c=document.createElement('canvas');c.width=256;c.height=192
   const x=c.getContext('2d')
+  bolita(x,128,66,60,o)
   x.font='bold 34px system-ui';x.textAlign='center';x.textBaseline='middle'
-  x.lineWidth=7;x.strokeStyle='#000c';x.strokeText(o.nombre||'…',128,32);x.fillStyle=o.color;x.fillText(o.nombre||'…',128,32)
+  x.lineWidth=7;x.strokeStyle='#000c';x.strokeText(o.nombre||'…',128,162);x.fillStyle=o.color;x.fillText(o.nombre||'…',128,162)
   const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,fog:false}))
-  s.scale.set(1.6,.4,1);s.position.y=2.25;s.renderOrder=20
+  s.scale.set(1.28,.96,1);s.position.y=2.55;s.renderOrder=20
   o.etiqueta=s;o.g.add(s)
  }
  function quitar(o){
@@ -475,12 +507,14 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
    map.save();map.setTransform(1,0,0,1,0,0);map.translate(220,220)
    map.lineWidth=5;map.strokeStyle='#0b1518';map.fillStyle=o.caida?'#888':o.color
    if(r<185){
-    map.translate(dx,dz);map.rotate(a.a)
-    map.beginPath();map.moveTo(0,-19);map.lineTo(14,14);map.lineTo(0,8);map.lineTo(-14,14);map.closePath()
-    map.stroke();map.fill()
+    map.translate(dx,dz);map.save();map.rotate(a.a)
+    map.beginPath();map.moveTo(0,-36);map.lineTo(11,-22);map.lineTo(-11,-22);map.closePath()
+    map.stroke();map.fill();map.restore()
+    bolita(map,0,0,23,o)
    }else{
-    map.rotate(Math.atan2(dz,dx));map.translate(186,0)
-    map.beginPath();map.arc(0,0,11,0,Math.PI*2);map.stroke();map.fill()
+    const g=Math.atan2(dz,dx)
+    map.rotate(g);map.translate(186,0)
+    bolita(map,0,0,17,o,-g)
    }
    map.restore()
   }
@@ -490,7 +524,7 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
   // El celular muestra este mismo panel en su app de salas.
   vista(){mostrar(true);pintar();return panel},
   // Para el mapa grande (G)
-  puntos:()=>[...otros.values()].filter(o=>o.listo).map(o=>({x:o.ahora.x,z:o.ahora.z,nombre:o.nombre||'…',color:o.color})),
+  puntos:()=>[...otros.values()].filter(o=>o.listo).map(o=>({x:o.ahora.x,z:o.ahora.z,nombre:o.nombre||'…',color:o.color,clave:true,pintar:(g,x,y)=>bolita(g,x,y,15,o)})),
   get activo(){return !!yo},
   // A dónde va el pique en curso, para marcar la ruta.
   get meta(){return carreras.meta()},
@@ -550,7 +584,7 @@ export function multijugador({T,scene,p,altura,piso,say,hud,salud,sonar,liberar,
      else if(o.av.raiz)o.av.raiz.rotation.x=0
     }
     const alto=(o.av.medidas?.coronilla??1.75)+.5
-    o.etiqueta.position.y=a.s?2.1:alto+(.75-alto)*tumbado
+    o.etiqueta.position.y=(a.s?2.1:alto+(.75-alto)*tumbado)+.3
    }
    for(let i=trazos.length-1;i>=0;i--){
     const q=trazos[i];q.t-=dt;q.l.material.opacity=Math.max(0,q.t/.12)

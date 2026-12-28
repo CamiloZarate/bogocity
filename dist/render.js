@@ -1033,7 +1033,19 @@ export function lighting(h){
  // Bajo el horizonte el sol no alumbra desde el suelo.
  sun.intensity=reloj.rumbo.y>.01?luz.sol:0
  sun.color.setRGB(...luz.colorSol)
+ encapotar()
 }
+// Con aguacero el sol casi no pasa y la bruma se cierra y se pone gris.
+let nublado=0
+function encapotar(){
+ if(!luz)return
+ const n=nublado,[r,g,b]=luz.bruma,gris=(r+g+b)/3*.8
+ hemi.intensity=luz.cielo*(1-.25*n)
+ sun.intensity=reloj.rumbo.y>.01?luz.sol*(1-.8*n):0
+ scene.fog.color.setRGB(r+(gris-r)*n,g+(gris-g)*n,b+(gris-b)*n)
+ scene.fog.density=luz.densidad*(1+5*n)
+}
+export function nublar(n){nublado=n;encapotar()}
 // El celular sigue armando con decimales y empaca al final (soltar.js). Medido en un iPhone: compactar desde que nace subía el pico
 // de la carga unos 100 MB, y ahí un pico cierra la página.
 Batch.compacto=!telefono

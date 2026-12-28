@@ -44,7 +44,7 @@ import {mapa} from './mapa.js'
 import {ejesMini,nombresMini} from './cartografia.js'
 import {nombreTroncal,pintarTroncal} from './viasTroncal.js'
 import {iniciar,montarThree} from './chico.js'
-import {T,mats,Batch,scene,camera,renderer,setup,iniciarEncuadre,iniciarReflejos,adelantarRecortes,anticiparActores,draw,adjust,fijarResolucion,ahorrarPixeles,$,V,PI,mobile,clamp} from './render.js'
+import {T,mats,Batch,scene,camera,renderer,setup,iniciarEncuadre,iniciarReflejos,adelantarRecortes,anticiparActores,draw,adjust,fijarResolucion,ahorrarPixeles,$,V,PI,mobile,clamp,nublar} from './render.js'
 import {build} from './barrio.js'
 import {arborizacion} from './arborizacion.js'
 import {createCars,programasAutos,ubicarAuto,cars,traffic,moveTraffic,mostrarAutos,autosPorVer,enlazarManiobra,circuitoLigero} from './cars.js'
@@ -56,6 +56,7 @@ import {crearMovilidad} from './movilidad.js'
 import {senales} from './semaforos.js'
 import {createRides,updateRides,pilotos,pose as posePiloto} from './rides.js'
 import {actor as p,vehiculoAccion,ocupado,step,reset,blocked,enter} from './control.js'
+import {lluvia} from './lluvia.js'
 import {misiones} from './misiones.js'
 import {trabajos} from './trabajos.js'
 import {COMIDAS,taller} from './economia.js'
@@ -587,7 +588,8 @@ const malos=enemigos({T,scene,p,altura,salud:jugadorSalud,despejado,objetivoY,
 const ley=policia({T,scene,p,altura,say,hud:$('#hud'),salud:jugadorSalud,enemigos:malos,ruidos,
  despejado,accesible,alCapturar:()=>{mision.fallar(tr('Te capturaron'));camello.fallar();volver()},armado:()=>jugador.estado.arma>0})
 const mision=misiones({T,scene,p,altura,say,hud:$('#hud'),gente,alCompletar:id=>{uso.encargo(id);celular.conducta(3)}})
-const camello=trabajos({T,scene,p,altura,say,hud:$('#hud'),gente,paradas:paradasCiudad,ocupado:()=>mision.activa,buscado:()=>ley.estrellas,alPagar:()=>celular.conducta(2),alEntregar:d=>celular.entrega(d),alEmpezar:()=>celular.buscando()})
+const camello=trabajos({T,scene,p,altura,say,hud:$('#hud'),gente,paradas:paradasCiudad,ocupado:()=>mision.activa,buscado:()=>ley.estrellas,alPagar:()=>celular.conducta(2),alEntregar:d=>celular.entrega(d),alEmpezar:()=>celular.buscando(),mojado:()=>p.mojado||0})
+const aguacero=lluvia({T,scene,camera,say,mobile,nublar,contexto:()=>puedeSonar()?ac:null})
 const red=multijugador({T,scene,p,altura,piso,say,hud:$('#hud'),salud:jugadorSalud,sonar:(id,pos)=>{ruidos.disparo(id,pos);alarma(pos.x,pos.z)},liberar:stop,cerrarCelular:()=>celular.cerrar(),
  ir:(x,z,a,nombre)=>{celular.cerrar();if(paused||hogar.ocupado||jugadorSalud.muerto||mision.activa)say(tr('Termina lo que estás haciendo para ir'));else viajar(x,z,a,.13,nombre)}})
 const mecanica=taller({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),auto:()=>ultimoAuto,reparar:c=>desgasteAutos.reparar(c),ley,alPagar:()=>ruidos.compra()})
@@ -1355,7 +1357,7 @@ function tick(now){
    scene.userData.vidaZonaG?.(dt)
    gente.actualizar(dt,now)
   }
-  if(cargaInicial.hidden){mision.actualizar(dt,now);camello.actualizar(dt,now);rutaGps.actualizar(p,metaRuta(),now);jugadorSalud.actualizar(dt);malos.actualizar(dt);ley.actualizar(dt,(jugador.estado.velocidad||0)<.5);mecanica.actualizar();if(!quieta)hogar.actualizar(dt);red.actualizar(dt,jugador.estado)}
+  if(cargaInicial.hidden){aguacero.actualizar(dt,piso.offset< -1||piso.enTerminal);p.mojado=aguacero.fuerza;mision.actualizar(dt,now);camello.actualizar(dt,now);rutaGps.actualizar(p,metaRuta(),now);jugadorSalud.actualizar(dt);malos.actualizar(dt);ley.actualizar(dt,(jugador.estado.velocidad||0)<.5);mecanica.actualizar();if(!quieta)hogar.actualizar(dt);red.actualizar(dt,jugador.estado)}
   fachadas.actualizar({x:p.x,z:p.z,vx:p.v*sin(p.a),vz:-p.v*cos(p.a),dx:sin(p.a+p.aim),dz:-cos(p.a+p.aim)})
   if(now-uiTime>90){
    const volando=p.seat?.avion
@@ -1653,5 +1655,6 @@ if(opciones.has('sliders')){
  }
  ;(await import('./panelGrafico.js')).sliders({ciudad,renderer,espejos:mats.sonda.espejos,ir,soltar:()=>raton?.soltar()})
 }
+
 
 

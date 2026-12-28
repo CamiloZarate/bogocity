@@ -167,6 +167,7 @@ export function enter(piso,alTomar){
 }
 // La batalla manda a baja velocidad. En carretera se limita la aceleración
 // lateral y se filtra el volante para poder corregir el rumbo con teclado.
+// p.mojado: 0 seco, 1 aguacero (lluvia.js). Con la calle mojada se agarra, frena y arranca menos.
 function dinamica(p,c,dt,f,s,freno){
  const bici=c.ride&&(c.tipo==='bike'||c.tipo==='ebike')
  const bus=c.tm||c.bus
@@ -182,15 +183,16 @@ function dinamica(p,c,dt,f,s,freno){
  const friccion=(bici?.46:c.ride?.72:.95)+(veloz?.0022:.006)*p.v*p.v
  const gravedad=clip(9.81*sin(c.inclinacionVial??c.obj.rotation.x),-4.25,4.25)
  const opuesto=f*p.v<0,detener=freno||opuesto
- const fuerza=detener?0:f*(f<0?(bici?1.9:4.6):potencia)*(1-.28*velocidad/maxSpeed)
+ const fuerza=detener?0:f*(f<0?(bici?1.9:4.6):potencia)*(1-.28*velocidad/maxSpeed)*(1-.15*(p.mojado||0))
  const retencion=freno?(bici?6:c.ride?9:van?10:14)*(veloz?1.35:1):opuesto?abs(f)*(bici?4.8:van?7:10):0
+ const patina=1-(c.ride?.45:.38)*(p.mojado||0)
  const siguiente=p.v+(fuerza-((f||velocidad>.55)&&!freno?gravedad:0))*dt
- p.v=clip(Math.sign(siguiente)*max(0,abs(siguiente)-(retencion+friccion)*dt),-(bici?1.7:c.ride||bus?3:7),maxSpeed)
+ p.v=clip(Math.sign(siguiente)*max(0,abs(siguiente)-(retencion*patina+friccion)*dt),-(bici?1.7:c.ride||bus?3:7),maxSpeed)
  if(detener&&anterior*p.v<=0)p.v=0
  // Con las flechas táctiles (p.flechas) el volante llega antes y cierra un poco más: el dedo no anticipa como en teclado.
  const ritmo=(s*p.steer<=0?10.6:(c.ride?10:8.7)/(1+.036*velocidad))*(p.flechas?2.4:1)
  p.steer+=(s-p.steer)*(1-Math.exp(-ritmo*dt))
- const agarre=propio?propio[2]:bus?3.9:bici?3.6:c.ride?6.7:c.sport?9:van?5.2:c.suv?6.4:7.4
+ const agarre=(propio?propio[2]:bus?3.9:bici?3.6:c.ride?6.7:c.sport?9:van?5.2:c.suv?6.4:7.4)*patina
  const curva=(c.ride?.66:.69)*(p.flechas?1.2:1)/batalla
  const k=p.steer*curva/hypot(1,curva*p.v*p.v/agarre)
  p.volante=Math.atan(k*batalla)

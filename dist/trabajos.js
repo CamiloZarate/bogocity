@@ -54,7 +54,7 @@ const CLAVE='bogotown.trabajos',AZUL=0x35d0ff,COLOR='#35d0ff'
 const RADIO=10,QUIETO=1.3
 const azar=l=>l[Math.floor(Math.random()*l.length)]
 
-export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>false,buscado=()=>0,alPagar,alEntregar,alEmpezar}){
+export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>false,buscado=()=>0,alPagar,alEntregar,alEmpezar,mojado=()=>0}){
  let registro={}
  try{registro=JSON.parse(localStorage.getItem(CLAVE))||{}}catch{}
  const totales={viajes:registro.viajes|0,ganado:registro.ganado||0,racha:registro.racha|0,domicilio:registro.domicilio|0,servicio:registro.servicio|0}
@@ -233,6 +233,7 @@ export function trabajos({T,scene,p,altura,say,hud,gente,paradas=[],ocupado=()=>
    if(golpes){pago*=Math.max(.4,1-.15*golpes);nota=' · '+tr('menos por los golpes')}
    else if(reloj<12+recorrido/9){pago*=1.2;nota=' · '+tr('propina')}
   }
+  if(t==='domicilio'&&mojado()>.3){pago*=1.5;nota+=' · '+tr('extra por aguacero')}
   racha++
   const bono=Math.min(.5,.1*(racha-1))
   pago=Math.round(pago*(1+bono)/100)*100

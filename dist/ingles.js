@@ -1,6 +1,9 @@
 // Interfaz en inglés: {texto en español: traducción}. La clave es el texto exacto que se pasa a tr().
 // Nombres de vías, lugares y personas se quedan en español. source/prueba_idioma.mjs revisa que no falte ninguna.
 export default {
+ "¡Se vino el aguacero! Calles resbalosas y domicilios mejor pagos.":"Downpour! Slippery streets and better-paid deliveries.",
+ "Ya escampó":"The rain stopped",
+ "extra por aguacero":"rain bonus",
  "Pique creado. Ve a la columna amarilla y dale a Arrancar.":"Race created. Go to the yellow beam and press Start.",
  "No te alcanza para la apuesta":"You can't afford the bet",
  "Listo. Ve a la columna amarilla.":"Done. Go to the yellow beam.",

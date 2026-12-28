@@ -506,6 +506,7 @@ function caerDeMoto(){
  q.obj.rotation.z+=lado*1.3;q.obj.position.y+=.22;q.obj.updateMatrix();q.obj.matrixWorldNeedsUpdate=true
  Object.assign(p,{seat:null,vehiculoPrevio:null,x,z,v:0,steer:0,aim:0,pitch:-.12,balance:0,empuje:0,arrastre:0,volante:0})
  say(tr('¡Te caíste de la moto!'))
+ stop();updateUI()
 }
 function stop(){jugador?.detener();joy.soltar();keys={};fwd=right=0;stick=null;raton?.soltar();$('#stick').style.transform='none';document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))}
 let viajando=false
@@ -1096,10 +1097,25 @@ addEventListener('resize',()=>{zonaPad=null})
 pad.onpointerdown=e=>{zonaPad=null;stick=e.pointerId;pad.setPointerCapture(stick);stickMove(e)}
 pad.onpointermove=stickMove
 pad.onlostpointercapture=()=>{right=fwd=0;stick=null;$('#stick').style.transform='none'}
-for(let [id,code] of [['go','KeyW'],['back','KeyS'],['izquierda','KeyA'],['derecha','KeyD']]){
- let b=$('#'+id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[code]=true;b.classList.add('held')}
- b.onlostpointercapture=()=>{keys[code]=false;b.classList.remove('held')}
+// El celular a veces levanta el dedo sin avisarle al botón y el pedal quedaba hundido: se suelta
+// también desde la ventana, y todo si no queda ningún dedo en la pantalla.
+const hundidos=new Map()
+function soltarPedal(id){
+ const q=hundidos.get(id)
+ if(!q)return
+ hundidos.delete(id)
+ if([...hundidos.values()].some(o=>o.code===q.code))return
+ keys[q.code]=false;q.b.classList.remove('held')
 }
+const soltarPedales=()=>{for(const id of [...hundidos.keys()])soltarPedal(id)}
+for(let [id,code] of [['go','KeyW'],['back','KeyS'],['izquierda','KeyA'],['derecha','KeyD']]){
+ let b=$('#'+id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);hundidos.set(e.pointerId,{b,code});keys[code]=true;b.classList.add('held')}
+ b.onlostpointercapture=e=>soltarPedal(e.pointerId)
+}
+for(const tipo of ['pointerup','pointercancel'])addEventListener(tipo,e=>soltarPedal(e.pointerId),true)
+for(const tipo of ['touchend','touchcancel'])addEventListener(tipo,e=>{if(!e.touches.length)soltarPedales()},true)
+addEventListener('blur',soltarPedales)
+document.addEventListener('visibilitychange',soltarPedales)
 addEventListener('contextmenu',e=>e.preventDefault())
 const map=$('#map').getContext('2d')
 let base=document.createElement('canvas');base.width=1400;base.height=1640
@@ -1505,7 +1521,7 @@ setInterval(()=>{
 addEventListener('antesDeGuardar',anotarLugar)
 // El día pasa solo y de a poquitos, para que la luz no cambie de golpe: media hora de juego
 // cada 30 s, y de noche al doble (un día completo en 18 min).
-const PASO_DIA=flojo?15:mobile?10:5
+const PASO_DIA=flojo?30:mobile?20:5
 if(!opciones.has('hora')&&!navigator.webdriver)setInterval(()=>{
  if(paused||viajando||document.hidden||!cargaInicial.hidden||hogar.adentro)return
  lighting((horaLocal+PASO_DIA/60*(horaLocal>=18||horaLocal<6?2:1))%24,true)
@@ -1697,6 +1713,7 @@ if(opciones.has('sliders')){
  }
  ;(await import('./panelGrafico.js')).sliders({ciudad,renderer,espejos:mats.sonda.espejos,ir,soltar:()=>raton?.soltar()})
 }
+
 
 
 

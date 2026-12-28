@@ -24,6 +24,8 @@ globalThis.addEventListener?.('juego-listo',()=>{
 export function volver(avisar,espera=1500,veces=telefono?VECES:1){
  if(saliendo||volviendo)return
  volviendo=true
+ // Un celular que ya cerró los gráficos entra más liviano la próxima vez (nivelGrafico.js).
+ if(telefono)try{localStorage.setItem('bogota.cerro',String(Date.now()))}catch{}
  // Sin red, recargar cambia el juego por la página de error del navegador.
  if(globalThis.navigator?.onLine===false||!otraVez(undefined,undefined,veces))return avisar(false)
  avisar(true)

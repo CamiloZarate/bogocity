@@ -9,7 +9,7 @@ const {sin,cos,acos,atan2,hypot,max,min}=Math
 
 export function pilotosReales({T,p,persona,camara,renderer,escena,mobile=false,flojo=false}){
  // En equipos flojos, muy pocas personas de verdad: cada una es un esqueleto más que mover y dibujar.
- const CERCA=flojo?15:mobile?20:38,SOBRA=8,MAXIMO=flojo?2:mobile?3:9
+ const CERCA=flojo?15:mobile?20:38,SOBRA=8,MAXIMO=flojo?1:mobile?2:9
  const gente=mobile?[HOMBRES[0],MUJERES[0],HOMBRES[1]]:[HOMBRES[0],MUJERES[0],HOMBRES[1],MUJERES[1],HOMBRES[2]]
  const puestos=new Map()
  let turno=0
@@ -113,22 +113,26 @@ export function pilotosReales({T,p,persona,camara,renderer,escena,mobile=false,f
    q.obj.userData.rider.add(g);muneco(q,false);e.listo=true
   }).catch(x=>{console.warn('Piloto',x)})
  }
+ // Cada copia de una persona trae su textura de huesos en la gráfica: si no se libera, la memoria
+ // se llena jugando y el celular cierra los gráficos.
+ const liberar=g=>g.traverse(o=>o.skeleton?.dispose())
  function quitar(q){
   const e=puestos.get(q)
   if(!e)return
   puestos.delete(q)
-  if(e.g){e.g.removeFromParent();muneco(q,true)}
+  if(e.g){e.g.removeFromParent();liberar(e.g);muneco(q,true)}
  }
 
  // ---- Conductores de los carros ----
- const AUTO_CERCA=flojo?9:mobile?11:22,AUTOS=flojo?1:mobile?2:6
+ const AUTO_CERCA=flojo?9:mobile?11:22,AUTOS=flojo?0:mobile?1:6
  const AL_VOLANTE={auto:true,moto:true,hip:-.035,sz:0,shoulder:.43,lean:.07,hx:.17,manoY:.27,manoZ:-.4,pie:[.14,-.42,-.48]}
  const conductores=new Map()
  // El muñeco se manda a una capa que la cámara no dibuja: cars.js sigue decidiendo cuándo hay conductor.
  function bajar(q){
   const e=conductores.get(q)
   if(!e)return
-  conductores.delete(q);e.muneco.layers.set(0);e.g?.removeFromParent()
+  conductores.delete(q);e.muneco.layers.set(0)
+  if(e.g){e.g.removeFromParent();liberar(e.g)}
  }
  function sentarConductor(q){
   const muneco=q.persona,mio=p.seat===q,e={g:null,muneco,clave:mio?persona()??PERSONA:gente[turno++%gente.length]}

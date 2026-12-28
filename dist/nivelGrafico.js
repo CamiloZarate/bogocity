@@ -11,7 +11,9 @@ try{elegida=globalThis.localStorage?.getItem('bogota.calidad')}catch{}
 const modesto=!!globalThis.document&&(globalThis.navigator?.deviceMemory??8)<=4&&(globalThis.navigator?.hardwareConcurrency??8)<=4
 export const baja=!movil&&(q.get('calidad')||elegida||(modesto?'baja':null))==='baja'
 // Para recortar también lo añadido encima de la ciudad: Baja, o un celular de poca memoria.
-export const flojo=baja||movil&&(globalThis.navigator?.deviceMemory??8)<=4
+let cerro=0
+try{cerro=+globalThis.localStorage?.getItem('bogota.cerro')||0}catch{}
+export const flojo=baja||movil&&((globalThis.navigator?.deviceMemory??8)<=4||Date.now()-cerro<6048e5)
 // El celular y los equipos con poca memoria conservan las distancias de antes: cada cuadra completa ocupa unos 15 MB.
 // Fuera del navegador (las pruebas) no hay pantalla que lucir: también las de antes.
 const corto=movil||!globalThis.document||(globalThis.navigator?.deviceMemory??8)<8

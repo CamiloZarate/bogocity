@@ -254,5 +254,6 @@ export function accion({T,scene,camera,p,altura,bloqueo,piso,say,contacto,invali
   reticula()
  }
  UI()
- return {get figura(){return avatar?.raiz},marcha:fis,preparado,vestir,retratar(f){retrato=f;seg.reiniciar();invalidar()},tecla,gatillos,reiniciar,detener,colocar,animar,preparar,alternar,get salto(){return fis.salto},get cam3(){return cam3},get estado(){return estado}}
+ return {
+  get persona(){return mostrada},get figura(){return avatar?.raiz},marcha:fis,preparado,vestir,retratar(f){retrato=f;seg.reiniciar();invalidar()},tecla,gatillos,reiniciar,detener,colocar,animar,preparar,alternar,get salto(){return fis.salto},get cam3(){return cam3},get estado(){return estado}}
 }

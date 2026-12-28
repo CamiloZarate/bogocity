@@ -496,6 +496,9 @@ function build(spec,paint,buildId){
   pedalear(0)
  }
  root.userData.cadera=hip
+ // Dónde va sentada una persona real (pilotosReales.js). La maleta del muñeco va en su mismo lote: ése se deja.
+ if(!(delivery&&!real))root.userData.puesto={moto,hip,sz,shoulder,lean,hx,px,crank,manoY:handleY+.035,manoZ:handleZ+.04,
+  pie:moto?(real?[px+.03,crank[1]+.115,crank[2]+.03]:[.182,.409,.066]):null,pedales:moto?null:tramos.find(t=>t.pierna&&t.ultimo)}
  root.userData.articular=(r,peso,apoyo,alzar)=>articular(tramos,r,peso,apoyo,alzar)
  Object.assign(root.userData,{ride:true,build:buildId,wheels,rider,pedalear,real:real?spec.malla:null})
  // Su sombra se dibuja en cada cuadro con los demás actores (sombras.js). El
